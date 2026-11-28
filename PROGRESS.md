@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 48 / 49 slices done (98%)
-- **Step in progress:** 6 done, paused to show chaos and load output; then 5.7 click-through and step 7
-- **Last update:** 2026-11-28 15:00 UTC
+- **Overall:** 49 / 49 slices done (100%)
+- **Step in progress:** none, all 7 steps done
+- **Last update:** 2026-11-28 15:19 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -90,4 +90,4 @@ is `done` only after opus reviewed the diff and the named check passed.
 |---|---|---|---|
 | 7.1 README | implementer | done | drafted by implementer from code, numbers filled from docs/*-results.md, reviewed by opus |
 | 7.2 GitHub Actions CI | implementer | done | actionlint exit 0; GitHub run 46154676361 on commit 340c843 green (lint, typecheck, test, build) |
-| 7.3 final push + CI green | opus | todo | |
+| 7.3 final push + CI green | opus | done | GitHub Actions run 46159040131 on 5369939: lint, typecheck, test, build all success |
