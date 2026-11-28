@@ -33,7 +33,6 @@ RUN turbo prune @lomi/db --docker
 
 FROM base AS prune-web
 COPY . .
-# web imports @lomi/core from source via a path alias (not a declared dependency), so keep it in the pruned tree.
 RUN turbo prune @lomi/web --docker
 
 FROM base AS build-api

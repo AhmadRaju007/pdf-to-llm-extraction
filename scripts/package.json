@@ -17,7 +17,8 @@
   "dependencies": {
     "@lomi/core": "workspace:*",
     "@lomi/extraction": "workspace:*",
-    "pdf-lib": "1.17.1"
+    "pdf-lib": "1.17.1",
+    "unpdf": "2.2.3"
   },
   "devDependencies": {
     "@types/autocannon": "^7.12.7",

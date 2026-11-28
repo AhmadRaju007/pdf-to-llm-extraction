@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import type { PDFPage } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { auditPdf } from '../src/audit/index.js';
-import type { AuditReport, CheckId, Severity } from '../src/audit/index.js';
+import { auditPdf } from '../lib/audit/index.js';
+import type { AuditReport, CheckId, Severity } from '../lib/audit/index.js';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 interface Ctx {
   doc: PDFDocument;
@@ -36,7 +36,7 @@ function withToUnicode(map: Record<string, string>): (c: Ctx) => void {
       `${lines.length} beginbfchar`,
       ...lines,
       'endbfchar endcmap CMapName currentdict /CMap defineresource pop end end',
-    ].join('\n');
+    ].join('../..');
     const tu = ctx.register(ctx.stream(cmap));
     const f = ctx.register(
       ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Courier', Encoding: 'WinAnsiEncoding', ToUnicode: tu }),

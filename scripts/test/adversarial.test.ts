@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describeParseWarning } from "@lomi/core";
-import { auditPdf, parsePdf } from "@lomi/extraction";
+import { parsePdf } from "@lomi/extraction";
+import { auditPdf } from "../lib/audit/index.js";
 import { describe, expect, it } from "vitest";
 import { HIDDEN_LINES, buildInjected } from "../adversarial-lib.js";
 

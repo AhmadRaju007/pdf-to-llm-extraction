@@ -22,7 +22,6 @@
   "dependencies": {
     "@lomi/core": "workspace:*",
     "@lomi/logger": "workspace:*",
-    "pdf-lib": "1.17.1",
     "unpdf": "2.2.3",
     "@anthropic-ai/sdk": "1.14.0",
     "openai": "7.65.0",
