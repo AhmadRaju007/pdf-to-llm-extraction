@@ -1,8 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="neutral">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Runs before CSS paints so there is no flash. Keep THEME_IDS in sync with src/theme/themes.ts.
+      (function () {
+        var THEME_IDS = ['neutral'];
+        var root = document.documentElement;
+        var storedMode = null;
+        var storedTheme = null;
+        try {
+          storedMode = localStorage.getItem('lomi-ui-mode');
+          storedTheme = localStorage.getItem('lomi-ui-theme');
+        } catch (error) {}
+        var theme = THEME_IDS.indexOf(storedTheme) >= 0 ? storedTheme : THEME_IDS[0];
+        var mode = storedMode === 'light' || storedMode === 'dark' ? storedMode : 'system';
+        if (mode === 'system') {
+          mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.classList.toggle('dark', mode === 'dark');
+        root.dataset.theme = theme;
+        root.style.colorScheme = mode;
+      })();
+    </script>
     <title>Extraction review</title>
   </head>
   <body>

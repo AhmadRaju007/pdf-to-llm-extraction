@@ -2,8 +2,14 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { installMatchMedia, resetViewport } from '@/test/viewport';
 
-afterEach(() => cleanup());
+installMatchMedia();
+
+afterEach(() => {
+  cleanup();
+  resetViewport();
+});
 
 // jsdom lacks layout APIs that Radix Select and the highlight panel call.
 Element.prototype.scrollIntoView ??= () => undefined;
