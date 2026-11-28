@@ -98,10 +98,11 @@ interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   value: ValueView;
+  returnFocusTarget?: () => HTMLElement | null;
 }
 
 /** Approve a value or enter the correct one. Focus starts in "Corrected value". */
-export function ReviewValueDialog({ documentId, open, onOpenChange, value }: DialogProps) {
+export function ReviewValueDialog({ documentId, open, onOpenChange, value, returnFocusTarget }: DialogProps) {
   return (
     <ResponsiveDialog
       open={open}
@@ -109,6 +110,7 @@ export function ReviewValueDialog({ documentId, open, onOpenChange, value }: Dia
       title={`Review ${value.label}`}
       description={`Current value: ${value.value ?? 'Not found'}. Approve it, or enter the correct value.`}
       initialFocusId={CORRECTED_INPUT_ID}
+      returnFocusTarget={returnFocusTarget}
     >
       <ReviewForm documentId={documentId} value={value} onDone={() => onOpenChange(false)} />
     </ResponsiveDialog>

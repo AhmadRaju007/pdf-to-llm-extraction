@@ -7,6 +7,7 @@ describe('NotFoundPage', () => {
     mockApi(() => ok([]));
     renderAt('/nowhere');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to documents' })).toHaveAttribute('href', '/');
   });
 });

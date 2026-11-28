@@ -99,4 +99,11 @@ describe('AppLayout', () => {
     const requestedPaths = fetchSpy.mock.calls.map(([input]) => new URL(String(input)).pathname);
     expect(requestedPaths).not.toContain('/documents');
   });
+
+  it('names the home link in the top bar even when its text is hidden on a phone', async () => {
+    setTestViewportWidth(390);
+    mockApi(documentRoutes);
+    renderAt('/');
+    expect(await screen.findByRole('link', { name: 'Extraction review' })).toHaveAttribute('href', '/');
+  });
 });

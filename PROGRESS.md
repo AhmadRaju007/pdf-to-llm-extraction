@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 110 / 112 slices done (98%)
+- **Overall:** 111 / 112 slices done (99%)
 - **Step in progress:** UI 5 (responsive and accessibility pass, after screenshots, README)
 - **Last update:** 2026-11-29 02:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
@@ -156,7 +156,7 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 4.5 empty, loading and error states | implementer | done | folded into 4.2 (list) and 4.3 (detail) |
 | UI 4.6 keyboard shortcuts | implementer | done | folded into 4.3 |
 | UI 5.1 responsive pass at 360, 390, 768, 1024, 1280, 1440 | opus | done | `e2e/run.sh --out docs/ui/after --strict`: 288 shots (24 views x 6 widths x 2 modes), 0 failed ready, 0 unexpected requests, 0 horizontal overflow, 0 tap targets under 44 px at 768 and below; the 84 console errors are the browser's resource lines from the views that fail on purpose (503, network abort, 404, 409) |
-| UI 5.2 accessibility pass | opus | todo | |
+| UI 5.2 accessibility pass | implementer | done | `e2e/run.sh --script a11y.py`: 5 checks, 0 failures: keyboard-only review (Tab to the invoice, j, a posts approved, c opens the dialog focused on Corrected value, Enter saves a correction), focus ring on the first ~40 tab stops of list and detail at 1280 light and dark and 390, reduced motion stops the pulse and smooth scroll, one main and one h1 per page with named controls, long titles reachable by keyboard tooltip; fixed: focus returns to the opener or the value row after the review dialog closes, focus ring on the tab panel, a name for the home link on phones, a level 1 heading on the 404 page, card title tooltip on focus; 141 tests |
 | UI 5.3 after screenshots, before and after side by side | opus | done | `e2e/compare.py` writes the full 288-pair `docs/ui/compare.html` (local, gitignored); a curated 6 views x 2 widths x 2 modes set is published at https://claude.ai/artifact/4p7WyY52Pirf8XrtbpA1eH |
 | UI 5.4 README web part | opus | todo | |
 

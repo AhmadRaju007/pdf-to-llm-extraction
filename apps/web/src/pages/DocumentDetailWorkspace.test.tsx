@@ -65,6 +65,12 @@ describe('detail page below lg', () => {
     expect(await screen.findByRole('list', { name: 'Values' })).toBeInTheDocument();
     expect(selectedLabel()).toBe('Due date');
   });
+
+  it('the focusable tab panel shows a focus ring', async () => {
+    setTestViewportWidth(390);
+    await renderPage();
+    expect(screen.getByRole('tabpanel')).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-solid');
+  });
 });
 
 describe('row actions', () => {
@@ -83,6 +89,27 @@ describe('row actions', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Review Total')).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).getByLabelText('Corrected value')).toHaveFocus());
+  });
+
+  it('closing the review dialog with Escape returns focus to the Correct button that opened it', async () => {
+    await renderPage();
+    const trigger = screen.getByRole('button', { name: 'Correct Total' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.keyDown(within(dialog).getByLabelText('Corrected value'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('closing a review dialog opened with c returns focus to the selected row', async () => {
+    await renderPage();
+    press('j');
+    press('c');
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.keyDown(within(dialog).getByLabelText('Corrected value'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('listitem', { name: 'Total' })).toHaveFocus());
   });
 
   it('an older version has no approve or correct buttons', async () => {

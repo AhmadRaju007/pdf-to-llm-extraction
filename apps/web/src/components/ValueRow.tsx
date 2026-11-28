@@ -126,6 +126,7 @@ export function ValueRow({ value, selected, reviewMode, isApproving, onSelect, o
     <li
       ref={rowRef}
       aria-label={value.label}
+      data-value-id={value.id}
       aria-current={selected ? 'true' : undefined}
       tabIndex={0}
       onClick={selectFromClick}

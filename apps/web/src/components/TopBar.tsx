@@ -44,6 +44,7 @@ export function TopBar({ documentTitle, isDocumentPage }: Props) {
       <NavSheet />
       <Link
         to="/"
+        aria-label="Extraction review"
         className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg px-2 font-heading text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:h-10"
       >
         <ScanTextIcon className="size-6" aria-hidden="true" />

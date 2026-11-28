@@ -96,6 +96,16 @@ describe('DocumentsPage', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(longTitle);
   });
 
+  it('on a phone, keyboard focus on a card shows the full title in a tooltip', async () => {
+    setTestViewportWidth(390);
+    const longTitle = 'Master services agreement between the parties '.repeat(8).trim();
+    mockApi(() => ok([item({ title: longTitle })]));
+    renderAt('/');
+    const link = await screen.findByRole('link', { name: new RegExp(longTitle.slice(0, 30)) });
+    fireEvent.focus(link);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(longTitle);
+  });
+
   it('opens the document when a table row is clicked outside the title link', async () => {
     mockApi((url) => (url.pathname === '/documents' ? ok([item({})]) : fail(404, 'document_not_found', 'x')));
     renderAt('/');

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { DocumentDetail, ValueView } from '@lomi/core';
 import { useSearchParams } from 'react-router';
 import { DetailAlerts } from '@/components/DetailAlerts';
@@ -23,6 +23,9 @@ import { useRetry } from '@/lib/queries';
 
 type DetailTab = 'values' | 'document';
 
+// Radix makes a tab panel focusable; the ui primitive hides its outline, so the ring is added here.
+const TAB_PANEL_FOCUS = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
+
 function reviewModeFor(data: DocumentDetail): ReviewMode {
   if (!data.isCurrent) return 'hidden';
   return data.version.status === 'extracted' ? 'enabled' : 'disabled';
@@ -36,6 +39,7 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewValueId, setReviewValueId] = useState<string | null>(null);
+  const reviewOpenerRef = useRef<HTMLElement | null>(null);
   const retry = useRetry(documentId);
   const { approve, isApproving } = useApproveValue(documentId);
   const values = useMemo(() => orderValues(data.values), [data.values]);
@@ -60,6 +64,8 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
   }
 
   function openReview(value: ValueView) {
+    const opener = document.activeElement;
+    reviewOpenerRef.current = opener instanceof HTMLElement && opener !== document.body ? opener : null;
     setReviewValueId(value.id);
     setReviewOpen(true);
   }
@@ -68,6 +74,13 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
   function selectValue(valueId: string) {
     selection.select(valueId);
     if (!isLg) setTab('document');
+  }
+
+  // Closing the dialog returns focus to what opened it, or to the value's row when a shortcut opened it.
+  function reviewReturnFocusTarget(): HTMLElement | null {
+    const opener = reviewOpenerRef.current;
+    if (opener?.isConnected) return opener;
+    return document.querySelector<HTMLElement>(`[data-value-id="${reviewValueId}"]`);
   }
 
   function retryExtraction() {
@@ -153,8 +166,12 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
             <TabsTrigger value="document">Document</TabsTrigger>
           </TabsList>
         </div>
-        <TabsContent value="values">{valuesPanel}</TabsContent>
-        <TabsContent value="document">{documentPanel}</TabsContent>
+        <TabsContent value="values" className={TAB_PANEL_FOCUS}>
+          {valuesPanel}
+        </TabsContent>
+        <TabsContent value="document" className={TAB_PANEL_FOCUS}>
+          {documentPanel}
+        </TabsContent>
       </Tabs>
     </div>
   );
@@ -171,7 +188,7 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
           changeVersionParam(null);
         }}
       />
-      {reviewValue ? <ReviewValueDialog documentId={documentId} open={reviewOpen} onOpenChange={setReviewOpen} value={reviewValue} /> : null}
+      {reviewValue ? <ReviewValueDialog documentId={documentId} open={reviewOpen} onOpenChange={setReviewOpen} value={reviewValue} returnFocusTarget={reviewReturnFocusTarget} /> : null}
     </>
   );
 }

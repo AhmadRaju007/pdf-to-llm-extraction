@@ -32,6 +32,8 @@ interface Props {
   description: string;
   /** Id of the element that gets focus when the dialog opens. Default: the first focusable element. */
   initialFocusId?: string;
+  /** Where focus goes when the dialog closes. Default: the element that opened it, or the page when there is none. */
+  returnFocusTarget?: () => HTMLElement | null;
   children: ReactNode;
 }
 
@@ -56,10 +58,20 @@ function useInitialFocus(initialFocusId: string | undefined) {
   };
 }
 
+function useReturnFocus(returnFocusTarget: (() => HTMLElement | null) | undefined) {
+  return (event: Event) => {
+    const target = returnFocusTarget?.();
+    if (!target) return;
+    event.preventDefault();
+    target.focus();
+  };
+}
+
 /** A centred dialog from md up, a bottom sheet (full width, rounded top, scrolls past 90% of the height) below. */
-export function ResponsiveDialog({ open, onOpenChange, title, description, initialFocusId, children }: Props) {
+export function ResponsiveDialog({ open, onOpenChange, title, description, initialFocusId, returnFocusTarget, children }: Props) {
   const isMd = useIsMd();
   const focusInitial = useInitialFocus(initialFocusId);
+  const focusOnClose = useReturnFocus(returnFocusTarget);
 
   if (isMd) {
     return (
@@ -68,6 +80,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, initi
           <DialogContent
             showCloseButton={false}
             onOpenAutoFocus={focusInitial}
+            onCloseAutoFocus={focusOnClose}
             className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
           >
             <DialogHeader className="pr-10">
@@ -89,6 +102,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, initi
           side="bottom"
           showCloseButton={false}
           onOpenAutoFocus={focusInitial}
+          onCloseAutoFocus={focusOnClose}
           className="max-h-[90dvh] w-full overflow-y-auto rounded-t-xl"
         >
           <SheetHeader className="pr-14">

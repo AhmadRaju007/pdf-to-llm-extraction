@@ -8,7 +8,7 @@ export function NotFoundPage() {
     <section className="mx-auto max-w-3xl">
       <Empty className="border">
         <EmptyHeader>
-          <EmptyTitle className="text-lg" role="heading" aria-level={2}>
+          <EmptyTitle className="text-lg" role="heading" aria-level={1}>
             Page not found
           </EmptyTitle>
           <EmptyDescription>This address does not match any page.</EmptyDescription>
