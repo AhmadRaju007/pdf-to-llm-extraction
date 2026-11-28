@@ -1,0 +1,19 @@
+# Public entry point: automatic HTTPS (Let's Encrypt) for {$DOMAIN}.
+# /api/* goes to the API with the prefix stripped; everything else is the static web app.
+# Same origin for both, so the browser needs no CORS and the CSP's connect-src 'self' covers the API.
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle_path /api/* {
+		reverse_proxy api:3001
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+
+	# Uploads are capped at 10 MB by the API; leave a little headroom for multipart overhead.
+	request_body {
+		max_size 12MB
+	}
+}

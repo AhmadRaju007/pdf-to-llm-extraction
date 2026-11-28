@@ -1,0 +1,41 @@
+# Production override for a single public VM (see docs/deploy-oracle.md).
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file deploy/prod.env up -d
+# Adds Caddy (HTTPS on 80/443), serves the API under /api on the same origin, and stops publishing api/web ports.
+
+services:
+  api:
+    ports: !reset []
+    environment:
+      WEB_ORIGIN: https://${DOMAIN:?set DOMAIN in deploy/prod.env}
+      TRUST_PROXY: uniquelocal
+
+  web:
+    ports: !reset []
+    build:
+      args:
+        VITE_API_URL: /api
+
+  worker:
+    environment:
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/prod.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
