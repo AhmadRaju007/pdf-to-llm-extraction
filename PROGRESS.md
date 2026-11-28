@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 46 / 49 slices done (94%)
+- **Overall:** 48 / 49 slices done (98%)
 - **Step in progress:** 6 done, paused to show chaos and load output; then 5.7 click-through and step 7
 - **Last update:** 2026-11-28 15:00 UTC
 - **Cut or blocked:** nothing yet
@@ -72,7 +72,7 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 5.4 web: approve / correct dialog + toasts | implementer | done | `DocumentDetailPage.test.tsx`: posted bodies, 409 server message shown verbatim |
 | 5.5 web: changed values, gaps, parse warnings | implementer | done | `DocumentDetailPage.test.tsx`: previous value + reason, gap reason + rejected quote, warning banner |
 | 5.6 web: upload version, retry, read-only older versions | implementer | done | `DocumentDetailPage.test.tsx`: ?version=1 has no review buttons, retry only when failed |
-| 5.7 browser click-through on running stack | opus | todo | |
+| 5.7 browser click-through on running stack | opus | done | clean `lomiv` stack (fake): list -> invoice, quote highlight, Approve via dialog (other 4 approved via the same API endpoint), upload v2 in UI -> "2 changed since v1, 3 carried over, 2 pending" with previous values + reviews; market report gap shown. Screenshots in docs/screenshots |
 
 ## Step 6: Dockerfile, compose, chaos, load
 
@@ -88,6 +88,6 @@ is `done` only after opus reviewed the diff and the named check passed.
 
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
-| 7.1 README | opus | todo | |
+| 7.1 README | implementer | done | drafted by implementer from code, numbers filled from docs/*-results.md, reviewed by opus |
 | 7.2 GitHub Actions CI | implementer | done | actionlint exit 0; GitHub run 46154676361 on commit 340c843 green (lint, typecheck, test, build) |
 | 7.3 final push + CI green | opus | todo | |
