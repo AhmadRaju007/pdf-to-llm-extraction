@@ -32,13 +32,13 @@ const gap = (code: NonNullable<ValueView['gap']>['code'], over: Partial<NonNulla
   ...over,
 });
 
-describe('ValueItem corrected values', () => {
+describe('ValueRow corrected values', () => {
   it('shows the corrected value as the main value and the original as secondary', async () => {
     const li = await renderValue(
       makeValue({ id: 'v1', field: 'total', label: 'Total', value: '3525.00', state: 'corrected', review: corrected('3600.00') }),
     );
     const main = within(li).getByText('3600.00');
-    expect(main.closest('p')).toHaveTextContent('Value: 3600.00');
+    expect(main.closest('p')).toHaveTextContent('3600.00');
     expect(main.closest('p')).toHaveTextContent('Corrected');
     expect(within(li).getByText('Extracted: 3525.00')).toBeInTheDocument();
     expect(within(li).queryByText(/Review: Corrected to/)).not.toBeInTheDocument();
@@ -57,13 +57,13 @@ describe('ValueItem corrected values', () => {
         review: corrected('2025-03-01'),
       }),
     );
-    expect(within(li).getByText('2025-03-01').closest('p')).toHaveTextContent('Value: 2025-03-01');
+    expect(within(li).getByText('2025-03-01').closest('p')).toHaveTextContent('2025-03-01');
     expect(within(li).getByText('Extracted: Not found')).toBeInTheDocument();
     expect(within(li).getByText('No due date appears.')).toBeInTheDocument();
   });
 });
 
-describe('ValueItem gap headings', () => {
+describe('ValueRow gap headings', () => {
   const cases: Array<[NonNullable<ValueView['gap']>['code'], string]> = [
     ['not_found', 'Not found'],
     ['evidence_not_in_text', 'Evidence rejected'],
@@ -103,7 +103,7 @@ const variant = (label: string, text: string) =>
     .closest('[data-slot="badge"]')
     ?.getAttribute('data-variant');
 
-describe('ValueItem state pills', () => {
+describe('ValueRow state pills', () => {
   it('uses a distinct badge variant per state, with pending standing out', async () => {
     mockApi(() =>
       ok(makeDetail({ values: [mk('pending', 'pending'), mk('approved', 'approved'), mk('corrected', 'corrected'), mk('carried', 'carried_over')] })),
@@ -125,7 +125,7 @@ describe('ValueItem state pills', () => {
 describe('ReviewDialog evidence', () => {
   it('shows the evidence quote inside the dialog', async () => {
     const li = await renderValue(makeValue({ id: 'v', field: 'f', label: 'Field', value: '42', evidence: 'the total is 42 dollars' }));
-    fireEvent.click(within(li).getByRole('button', { name: 'Review Field' }));
+    fireEvent.click(within(li).getByRole('button', { name: 'Correct Field' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('the total is 42 dollars')).toBeInTheDocument();
   });
@@ -141,7 +141,7 @@ describe('ReviewDialog evidence', () => {
         gap: gap('evidence_not_in_text', { reason: 'Quote is not in the text.', rejectedEvidence: 'made up quote' }),
       }),
     );
-    fireEvent.click(within(li).getByRole('button', { name: 'Review Field' }));
+    fireEvent.click(within(li).getByRole('button', { name: 'Correct Field' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Evidence rejected')).toBeInTheDocument();
     expect(within(dialog).getByText('Quote is not in the text.')).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('ReviewDialog evidence', () => {
   });
 });
 
-describe('ValueItem review line', () => {
+describe('ValueRow review line', () => {
   it('still says a carried-over value was approved, with its note', async () => {
     const li = await renderValue(
       makeValue({
@@ -165,7 +165,7 @@ describe('ValueItem review line', () => {
   });
 });
 
-describe('ValueItem badge variants', () => {
+describe('ValueRow badge variants', () => {
   const cases: Array<[ValueView['state'], string, string]> = [
     ['pending', 'Needs review', 'pending'],
     ['approved', 'Approved', 'approved'],

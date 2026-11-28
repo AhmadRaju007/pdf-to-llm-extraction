@@ -1,13 +1,41 @@
-import { ScanTextIcon } from 'lucide-react';
+import { KeyboardIcon, ScanTextIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { NavSheet } from '@/components/NavSheet';
+import { ShortcutsDialog } from '@/components/ShortcutsDialog';
 import { ThemeMenu } from '@/components/ThemeMenu';
 import { TopBreadcrumb } from '@/components/TopBreadcrumb';
+import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { setShortcutsDialogOpen, useShortcutsDialogOpen } from '@/hooks/use-shortcuts-dialog';
 
 interface Props {
   /** Title of the open document, for the breadcrumb. Null on the list page. */
   documentTitle: string | null;
   isDocumentPage: boolean;
+}
+
+function ShortcutsButton() {
+  const open = useShortcutsDialogOpen();
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            onClick={() => setShortcutsDialogOpen(true)}
+            aria-label="Keyboard shortcuts"
+            className="hidden h-11 px-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:inline-flex lg:h-8 lg:px-2"
+          >
+            <KeyboardIcon aria-hidden="true" />
+            <Kbd>?</Kbd>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Keyboard shortcuts</TooltipContent>
+      </Tooltip>
+      <ShortcutsDialog open={open} onOpenChange={setShortcutsDialogOpen} />
+    </>
+  );
 }
 
 export function TopBar({ documentTitle, isDocumentPage }: Props) {
@@ -25,7 +53,7 @@ export function TopBar({ documentTitle, isDocumentPage }: Props) {
         <TopBreadcrumb documentTitle={documentTitle} isDocumentPage={isDocumentPage} />
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
-        {/* Slice 4.6 adds the keyboard shortcuts button here, before the colour mode menu. */}
+        <ShortcutsButton />
         <ThemeMenu />
       </div>
     </header>

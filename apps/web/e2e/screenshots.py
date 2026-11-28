@@ -49,7 +49,7 @@ def title_ready(fixture: str):
     title = fx(fixture)["data"]["title"][:40]
 
     def ready(page):
-        expect(page.get_by_text(title).first).to_be_visible(timeout=READY_TIMEOUT)
+        expect(page.get_by_role("heading", level=1, name=title).first).to_be_visible(timeout=READY_TIMEOUT)
     return ready
 
 
@@ -69,12 +69,17 @@ def wait_600(page):
 
 
 # ------------------------------------------------------------------ actions
+def select_value(label):
+    """Select a value row by clicking its label area, not its action buttons."""
+    return lambda page: page.get_by_role("listitem", name=label).click(position={"x": 30, "y": 12})
+
+
 def click_button(name: str):
     return lambda page: page.get_by_role("button", name=name).first.click()
 
 
 def open_review(page):
-    page.get_by_role("button", name="Review Total amount").first.click()
+    page.get_by_role("button", name="Correct Total amount").first.click()
     expect(page.get_by_role("dialog")).to_be_visible(timeout=READY_TIMEOUT)
 
 
@@ -103,7 +108,7 @@ VIEWS: list[dict] = [
     dict(name="list-network-error", path="/", api={"list": "abort"}, ready=text("Cannot reach the API")),
     detail_view("detail-invoice-v2", INVOICE, "detail-invoice-v2.json", ready=invoice_values),
     detail_view("detail-invoice-v2-selected", INVOICE, "detail-invoice-v2.json", ready=invoice_values,
-                actions=[click_button("Show Total amount in the document text")],
+                actions=[select_value("Total amount")],
                 ready_after=lambda p: expect(p.locator("mark").first).to_be_visible(timeout=READY_TIMEOUT)),
     dict(name="detail-invoice-v1-old", path=f"/documents/{INVOICE}?version=1",
          api={"detail": {(INVOICE, "1"): "detail-invoice-v1-old.json"}}, ready=text("older version")),

@@ -167,11 +167,7 @@ describe("DocumentDetailPage", () => {
   it("highlights the selected value quote in the parsed text with <mark>", async () => {
     serve();
     renderAt("/documents/doc-1");
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Show Issue date in the document text",
-      }),
-    );
+    fireEvent.click(await screen.findByRole("listitem", { name: "Issue date" }));
     const mark = document.querySelector("mark");
     expect(mark?.textContent).toBe("2025-01-05");
     expect(screen.getByLabelText("Parsed document text").textContent).toBe(
@@ -184,7 +180,7 @@ describe("DocumentDetailPage", () => {
     renderAt("/documents/doc-1?version=1");
     await screen.findByText(/older version/);
     expect(
-      screen.queryByRole("button", { name: /^Review / }),
+      screen.queryByRole("button", { name: /^(Approve|Correct) / }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Upload new version" }),
@@ -194,12 +190,13 @@ describe("DocumentDetailPage", () => {
     );
   });
 
-  it("shows review buttons on the current extracted version", async () => {
+  it("shows approve and correct buttons on the current extracted version", async () => {
     serve();
     renderAt("/documents/doc-1");
     expect(
-      await screen.findByRole("button", { name: "Review Issue date" }),
+      await screen.findByRole("button", { name: "Approve Issue date" }),
     ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Correct Issue date" })).toBeEnabled();
   });
 
   it("shows Retry only when the current version failed", async () => {
@@ -333,7 +330,7 @@ describe("ReviewDialog", () => {
     );
     renderAt("/documents/doc-1");
     fireEvent.click(
-      await screen.findByRole("button", { name: "Review Issue date" }),
+      await screen.findByRole("button", { name: "Correct Issue date" }),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -354,7 +351,7 @@ describe("ReviewDialog", () => {
     );
     renderAt("/documents/doc-1");
     fireEvent.click(
-      await screen.findByRole("button", { name: "Review Issue date" }),
+      await screen.findByRole("button", { name: "Correct Issue date" }),
     );
     fireEvent.change(await screen.findByLabelText("Corrected value"), {
       target: { value: "2025-03-01" },
@@ -366,7 +363,7 @@ describe("ReviewDialog", () => {
 
     const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
     expect(alert).toHaveTextContent(message);
-    expect(toast.error).toHaveBeenCalledWith(message);
+    expect(toast.error).toHaveBeenCalledWith(message, expect.anything());
     const post = spy.mock.calls.find((c) => c[1]?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       decision: "corrected",

@@ -1,7 +1,7 @@
 # Progress
 
-- **Overall:** 103 / 112 slices done (92%)
-- **Step in progress:** UI 4 (option A Workspace picked): list and detail pages in parallel
+- **Overall:** 108 / 112 slices done (96%)
+- **Step in progress:** UI 5 (responsive and accessibility pass, after screenshots, README)
 - **Last update:** 2026-11-29 02:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
@@ -150,11 +150,11 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 3.2 option B Reading room artifact | implementer | done | `check-tokens.mjs`: 71 tokens, 50 pairs per mode pass; `layout-check.py`: 90 screenshots, 0 overflow, 0 overlapping notes, every note within 160 px of its quote at 1280 and 1440, 0 small targets; `check.py` OK; published https://claude.ai/artifact/4sY1JJ3mj4FGb4YwTmDhkB |
 | UI 3.3 option C Review console artifact | implementer | done | `check-tokens.mjs`: 51 text and 3 non-text pairs per mode pass; `layout-check.py`: 12 runs, 79 screenshots, 0 overflow, 0 small targets, keyboard flow at 1280 (j/k, a, c, Escape, ], ?) asserted; `check.py` OK; published https://claude.ai/artifact/NodConoR35th2zj3VT26bC |
 | UI 4.1 picked theme, layout and navigation | implementer | done | Workspace is the only theme (neutral, Reading room and Console dropped by the owner); radius scale 4 / 6 / 8 px (badges / controls / containers) pinned by `radius.test.ts`; container edges are real borders, not outside rings, and the resize handle draws no line (`borders.test.ts`), fixing corner-only and doubled borders the owner reported; top bar + 72 px rail at lg, nav sheet below; `/?filter=` views with counts from the cached list, no extra request on detail (`AppLayout.test.tsx`); `ResponsiveDialog` and toast placement shared for 4.2/4.3; turbo typecheck, lint, test (19 files, 114 tests), build green; screenshots 390/1280 light and dark: 0 overflow |
-| UI 4.2 list page | implementer | todo | |
-| UI 4.3 detail page | implementer | todo | |
-| UI 4.4 dialogs and toasts | implementer | todo | |
-| UI 4.5 empty, loading and error states | implementer | todo | |
-| UI 4.6 keyboard shortcuts | implementer | todo | |
+| UI 4.2 list page (with its empty, loading and error states and the 404 page) | implementer | done | table in one bordered card at md+, titles clamp to 2 lines with a tooltip (no nowrap: the long title no longer pushes columns off screen), cards below md, upload in `ResponsiveDialog`; empty per view, skeletons, per-code error with Try again; status column min width only at lg so titles keep room at 768, error text no longer balanced to half width (opus); 10 new tests, the phone summary test replaced by a cards test; screenshots 6 widths x 2 modes: 0 overflow, 0 small targets |
+| UI 4.3 detail page (with dialogs, its loading and error states, and keyboard shortcuts: 4.4, 4.5 detail part and 4.6 folded in) | implementer | done | resizable split at lg with a lineless gutter and a 1 px panel inset, so every card edge is one continuous line (owner's border bug); Values / Document tabs below lg, tapping a value opens its highlighted quote; Approve direct + Correct dialog (bottom sheet on phone); j / k / a / c / ? plus a top bar shortcuts button; 13 new tests in `DocumentDetailWorkspace.test.tsx`; ResizeObserver stub moved into `test-setup.ts` and e2e selectors updated (opus); turbo typecheck, lint, test (21 files, 136 tests), build green; screenshots 216 shots: 0 overflow, 0 small targets |
+| UI 4.4 dialogs and toasts | implementer | done | folded into 4.1 (`ResponsiveDialog`, toast placement) and 4.2 / 4.3 (each page's dialogs) |
+| UI 4.5 empty, loading and error states | implementer | done | folded into 4.2 (list) and 4.3 (detail) |
+| UI 4.6 keyboard shortcuts | implementer | done | folded into 4.3 |
 | UI 5.1 responsive pass at 360, 390, 768, 1024, 1280, 1440 | opus | todo | |
 | UI 5.2 accessibility pass | opus | todo | |
 | UI 5.3 after screenshots, before and after side by side | opus | todo | |
