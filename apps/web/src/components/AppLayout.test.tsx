@@ -59,16 +59,15 @@ describe('AppLayout', () => {
     expect(within(nav).getByRole('link', { name: /All documents/ })).not.toHaveAttribute('aria-current');
     expect(await screen.findByRole('link', { name: 'd.pdf' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'a.pdf' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Failed' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Failed/ })).toBeInTheDocument();
   });
 
   it('offers a way back to all documents when a view has no match', async () => {
     mockApi((url) => (url.pathname === '/documents' ? ok([makeItem({})]) : ok(makeDetail())));
     renderAt('/?filter=failed');
 
-    expect(await screen.findByText(/No documents match this view/)).toBeInTheDocument();
-    const emptyMessage = screen.getByText(/No documents match this view/);
-    expect(within(emptyMessage).getByRole('link', { name: 'All documents' })).toHaveAttribute('href', '/');
+    expect(await screen.findByText('No failed documents')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Show all documents' })).toHaveAttribute('href', '/');
   });
 
   it('replaces the rail with a menu button that opens the same items in a sheet below lg', async () => {
