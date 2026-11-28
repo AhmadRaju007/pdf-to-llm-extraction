@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 35 / 49 slices done (71%)
+- **Overall:** 41 / 49 slices done (84%)
 - **Step in progress:** 5. web (step 6 Docker work started alongside)
-- **Last update:** 2026-11-28 14:56 UTC
+- **Last update:** 2026-11-28 15:00 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -66,12 +66,12 @@ is `done` only after opus reviewed the diff and the named check passed.
 
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
-| 5.1 web: scaffold, Tailwind, shadcn/ui, typed client | implementer | in progress | reviewed: `turbo run build typecheck lint test --filter=@lomi/web` 8 tests pass; committed with step 5 per plan |
-| 5.2 web: list page with conditional polling | implementer | todo | |
-| 5.3 web: detail page, value beside highlighted quote | implementer | todo | |
-| 5.4 web: approve / correct dialog + toasts | implementer | todo | |
-| 5.5 web: changed values, gaps, parse warnings | implementer | todo | |
-| 5.6 web: upload version, retry, read-only older versions | implementer | todo | |
+| 5.1 web: scaffold, Tailwind, shadcn/ui, typed client | implementer | done | `turbo run build typecheck lint test --filter=@lomi/web` (40 tests); opus replaced a source alias with a real `@lomi/core` workspace dependency |
+| 5.2 web: list page with conditional polling | implementer | done | `polling.test.ts`, `DocumentsPage.test.tsx` |
+| 5.3 web: detail page, value beside highlighted quote | implementer | done | `highlight.test.ts` 14 tests on real fixture text incl. quote across a newline, bad offsets never throw |
+| 5.4 web: approve / correct dialog + toasts | implementer | done | `DocumentDetailPage.test.tsx`: posted bodies, 409 server message shown verbatim |
+| 5.5 web: changed values, gaps, parse warnings | implementer | done | `DocumentDetailPage.test.tsx`: previous value + reason, gap reason + rejected quote, warning banner |
+| 5.6 web: upload version, retry, read-only older versions | implementer | done | `DocumentDetailPage.test.tsx`: ?version=1 has no review buttons, retry only when failed |
 | 5.7 browser click-through on running stack | opus | todo | |
 
 ## Step 6: Dockerfile, compose, chaos, load
