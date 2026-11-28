@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-04d43e59-ac2a-46f5-ad03-a64f187aab11",
+    "type": "lease",
+    "title": "Lease — 14 Quay Lane (password protected scan)",
+    "currentVersion": 1,
+    "isCurrent": true,
+    "version": {
+      "id": "96d2d894-9562-48a6-a851-a9c37d79bab7",
+      "version": 1,
+      "status": "failed",
+      "attempt": 1,
+      "errorCode": "parse_failed",
+      "errorMessage": "The PDF is password-protected. Remove the password and upload it again.",
+      "warnings": [],
+      "parser": null,
+      "parsedText": null,
+      "createdAt": "2026-11-28T19:16:07.125Z",
+      "extractedAt": null
+    },
+    "versions": [
+      {
+        "version": 1,
+        "status": "failed",
+        "createdAt": "2026-11-28T19:16:07.125Z"
+      }
+    ],
+    "values": [],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 0,
+      "approved": 0,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}

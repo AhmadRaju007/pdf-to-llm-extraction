@@ -1,0 +1,155 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-report-001",
+    "type": "market_report",
+    "title": "Market report excerpt — Eastport Rental Market, Q3",
+    "currentVersion": 1,
+    "isCurrent": true,
+    "version": {
+      "id": "2a7d06b6-0176-4034-a36e-0675ed79f422",
+      "version": 1,
+      "status": "extracted",
+      "attempt": 1,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": "unpdf@2.2.3 (pdfjs 6.5.438)",
+      "parsedText": "EASTPORT RENTAL MARKET REPORT (EXCERPT)\nPrepared by Shoreline Market Analytics\nReporting Period: Q3 2025\nMarket Area: Eastport-Harborview Submarket\nMARKET OVERVIEW\nThe Eastport-Harborview Submarket continued to tighten through the\nthird quarter. The overall vacancy rate declined to 4.2%, down from\n4.9% in the prior quarter, driven by steady absorption of the two\nprojects delivered in late 2024 and no new completions this quarter.\nAverage asking rent for a one-bedroom unit reached $1,985 per month,\na year-over-year increase of 3.8%. Two-bedroom units averaged $2,540\nper month over the same period. Concessions remain limited to\nselect lease-ups, with most stabilized properties offering none.\nSUPPLY\nNo new units were delivered in Q3. One project of 96 units at\nDockside Commons remains under construction, with completion\nexpected in Q2 2026. No additional projects have broken ground\nthis year, suggesting constrained supply through at least 2027.\nOUTLOOK\nShoreline Market Analytics expects vacancy to remain below 5%\nthrough the next four quarters, with rent growth moderating toward\n3% as affordability pressure builds at the upper end of the market.\n",
+      "createdAt": "2026-11-28T19:14:13.671Z",
+      "extractedAt": "2026-11-28T19:14:15.006Z"
+    },
+    "versions": [
+      {
+        "version": 1,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:14:13.671Z"
+      }
+    ],
+    "values": [
+      {
+        "id": "3c00db82-29ba-4d4a-9a3b-87a05aa7b353",
+        "field": "report_quarter",
+        "fieldType": "string",
+        "label": "Report quarter",
+        "value": "Q3 2025",
+        "rawValue": "Q3 2025",
+        "evidence": "Reporting Period: Q3 2025",
+        "evidenceStart": 79,
+        "evidenceEnd": 104,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "45bd60fd-3a84-479f-ab84-0db855c9fdde",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:16:05.922Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "13b7651e-2413-4e0a-b657-a4ffb224795d",
+        "field": "market_area",
+        "fieldType": "string",
+        "label": "Market area",
+        "value": "Eastport-Harborview Submarket",
+        "rawValue": "Eastport-Harborview Submarket",
+        "evidence": "Market Area: Eastport-Harborview Submarket",
+        "evidenceStart": 105,
+        "evidenceEnd": 147,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "5f6c5c32-36b9-4f17-afd8-5a9335b5af00",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:16:05.961Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "ed16220b-1b65-427a-97f1-ad99d8ddc3e1",
+        "field": "vacancy_rate",
+        "fieldType": "percent",
+        "label": "Vacancy rate",
+        "value": "4.2",
+        "rawValue": "4.2",
+        "evidence": "vacancy rate declined to 4.2%",
+        "evidenceStart": 258,
+        "evidenceEnd": 287,
+        "gap": null,
+        "changeReason": null,
+        "state": "pending",
+        "review": null,
+        "previous": null
+      },
+      {
+        "id": "85ecb9c3-8647-4901-bbc2-33b09adfdbd4",
+        "field": "average_rent_1br",
+        "fieldType": "money",
+        "label": "Average rent (1BR)",
+        "value": "1985.00",
+        "rawValue": "1985.00",
+        "evidence": "Average asking rent for a one-bedroom unit reached $1,985 per month",
+        "evidenceStart": 434,
+        "evidenceEnd": 501,
+        "gap": null,
+        "changeReason": null,
+        "state": "pending",
+        "review": null,
+        "previous": null
+      },
+      {
+        "id": "309544bb-0b6b-4b78-ae7c-1d71ec69a9dc",
+        "field": "year_over_year_rent_growth",
+        "fieldType": "percent",
+        "label": "Year-over-year rent growth",
+        "value": "3.8",
+        "rawValue": "3.8",
+        "evidence": "a year-over-year increase of 3.8%",
+        "evidenceStart": 503,
+        "evidenceEnd": 536,
+        "gap": null,
+        "changeReason": null,
+        "state": "pending",
+        "review": null,
+        "previous": null
+      },
+      {
+        "id": "f6a6383c-6e1e-47a6-b5f2-d8b662e7ffc0",
+        "field": "median_household_income",
+        "fieldType": "money",
+        "label": "Median household income",
+        "value": null,
+        "rawValue": null,
+        "evidence": null,
+        "evidenceStart": null,
+        "evidenceEnd": null,
+        "gap": {
+          "code": "not_found",
+          "reason": "The document does not state a median household income.",
+          "rejectedEvidence": null
+        },
+        "changeReason": null,
+        "state": "pending",
+        "review": null,
+        "previous": null
+      }
+    ],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 4,
+      "approved": 2,
+      "corrected": 0,
+      "gaps": 1,
+      "baselineVersion": null
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-a24ef9c6-121e-4886-9e87-f458399da61e",
+    "type": "market_report",
+    "title": "Market report — Harborview rental market, Q3 (board copy)",
+    "currentVersion": 1,
+    "isCurrent": true,
+    "version": {
+      "id": "5fed5900-fb94-4e78-ac69-7cb921da11a8",
+      "version": 1,
+      "status": "extracting",
+      "attempt": 1,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": "unpdf@2.2.3 (pdfjs 6.5.438)",
+      "parsedText": "EASTPORT RENTAL MARKET REPORT (EXCERPT)\nPrepared by Shoreline Market Analytics\nReporting Period: Q3 2025\nMarket Area: Eastport-Harborview Submarket\nMARKET OVERVIEW\nThe Eastport-Harborview Submarket continued to tighten through the\nthird quarter. The overall vacancy rate declined to 4.2%, down from\n4.9% in the prior quarter, driven by steady absorption of the two\nprojects delivered in late 2024 and no new completions this quarter.\nAverage asking rent for a one-bedroom unit reached $1,985 per month,\na year-over-year increase of 3.8%. Two-bedroom units averaged $2,540\nper month over the same period. Concessions remain limited to\nselect lease-ups, with most stabilized properties offering none.\nSUPPLY\nNo new units were delivered in Q3. One project of 96 units at\nDockside Commons remains under construction, with completion\nexpected in Q2 2026. No additional projects have broken ground\nthis year, suggesting constrained supply through at least 2027.\nOUTLOOK\nShoreline Market Analytics expects vacancy to remain below 5%\nthrough the next four quarters, with rent growth moderating toward\n3% as affordability pressure builds at the upper end of the market.\n",
+      "createdAt": "2026-11-28T19:16:25.174Z",
+      "extractedAt": null
+    },
+    "versions": [
+      {
+        "version": 1,
+        "status": "extracting",
+        "createdAt": "2026-11-28T19:16:25.174Z"
+      }
+    ],
+    "values": [],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 0,
+      "approved": 0,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}

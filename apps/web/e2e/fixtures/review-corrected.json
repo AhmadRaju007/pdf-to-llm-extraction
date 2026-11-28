@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": {
+    "id": "38b683c8-792b-4b95-b462-b03eff61920c",
+    "field": "security_deposit",
+    "fieldType": "money",
+    "label": "Security deposit",
+    "value": "3525.00",
+    "rawValue": "3525.00",
+    "evidence": "the sum of $3,525.00 as a security deposit",
+    "evidenceStart": 699,
+    "evidenceEnd": 741,
+    "gap": null,
+    "changeReason": null,
+    "state": "corrected",
+    "review": {
+      "id": "894d92f4-897d-4d28-a378-6a7b3ebd873e",
+      "decision": "corrected",
+      "correctedValue": "3600.00",
+      "note": "Amended by addendum A, signed 2025-02-20.",
+      "createdAt": "2026-11-28T19:16:05.857Z",
+      "carriedFromReviewId": null
+    },
+    "previous": null
+  }
+}

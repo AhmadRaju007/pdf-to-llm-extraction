@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": {
+    "id": "fecf070b-2679-4c50-99bf-15b0d0b8801b",
+    "field": "tenant_name",
+    "fieldType": "string",
+    "label": "Tenant name",
+    "value": "Dana Okafor",
+    "rawValue": "Dana Okafor",
+    "evidence": "and Dana Okafor (\"Tenant\")",
+    "evidenceStart": 192,
+    "evidenceEnd": 218,
+    "gap": null,
+    "changeReason": null,
+    "state": "approved",
+    "review": {
+      "id": "3aaa9cd0-bb9a-41a9-b785-cde475407860",
+      "decision": "approved",
+      "correctedValue": null,
+      "note": null,
+      "createdAt": "2026-11-28T19:16:05.766Z",
+      "carriedFromReviewId": null
+    },
+    "previous": null
+  }
+}

@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 79 / 79 slices done (100%)
-- **Step in progress:** none, Step 9 done
-- **Last update:** 2026-11-28 17:39 UTC
+- **Overall:** 82 / 97 slices done (85%)
+- **Step in progress:** UI 2 (design system ground work)
+- **Last update:** 2026-11-28 19:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -131,3 +131,30 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 9.22 uncached turbo lint typecheck test build; /code-review; /security-review of the prompt change | opus | done | `pnpm turbo run lint typecheck test build --force`: 32/32 tasks, 0 cached, 594 tests, 0 lint errors. /code-review on 3a16ea5 and on 3a16ea5..HEAD; fixed test-first: 404 and bad-JSON log lines no longer carry the URL query or body (`api/test/logging.test.ts`), coded error logged only after the fenced write, not_found not logged as rejected evidence, sanitised Prisma stack keeps its frames, retry logs the stored attempt_limit, more date forms read (`core/test/values.test.ts`), blank error message falls back, period before "Use Retry", "1 gap". Not changed: punctuation-only string mismatches (loosening; README 11a), shutdown on the last attempt (Issue 1 as specified), per-request system prompt. /security-review: no findings |
 | 9.23 real provider, fresh stack: 16 values match; lomiv reset | opus | done | `docker compose down -v` + `up -d --build --wait` on lomi (anthropic, `claude-opus-5-5`, `extract-v2`): 3 seeded versions extracted on attempt 1, 16/16 values equal EXPECTED VALUES (median_household_income a `not_found` gap). `docker compose -p lomiv down -v` |
 | 9.24 pushed, CI green on the final commit | opus | done | run 46171149210 on 141fd8e failed at Typecheck (TS2742, inferred pino type in `apps/worker/test/helpers.ts`; not reproducible on macOS); types named in 286ec13, run 46171381089 green (lint, typecheck, test, build). The commit after it only touches PROGRESS.md; its run is cited in the hand-off |
+
+## UI: design system, three options, the picked option in apps/web
+
+Front end only (`apps/web`). Fixtures in `apps/web/e2e/fixtures` are real API responses recorded
+from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are local output in
+`docs/ui/` (not committed).
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| UI 1.1 recorded API responses for every state the UI shows | opus | done | `lomiui` (fake provider, API on 3021): 22 files: list with queued / extracting / extracted / failed / warnings rows; invoice v1 pending and approved, v2 queued, extracting and extracted (`2 changed`, `3 carried over`), v1 read-only; lease with a correction and note; market report gap; rejected-quote gap (`LLM_FAKE_MODE=invent_quote`); parse warning (injected PDF); failed (password PDF); superseded; 170 character title; 8 error envelopes with their HTTP status |
+| UI 1.2 screenshot and layout-check script (6 widths, light and dark) | implementer | done | `bash apps/web/e2e/run.sh --out docs/ui/before`: 24 views x 6 widths x 2 modes = 288 shots, exit 0, 0 views failed their ready check, 0 API requests outside the fixtures; every request answered from `e2e/fixtures` through `page.route`, no backend. opus read the script and 6 of the PNGs |
+| UI 1.3 audit of the current UI, before screenshots | opus | done | `docs/ui/before/report.json`: no page-level horizontal scroll at any width, but at 768 and up one long title (`whitespace-nowrap`) pushes Type, Status, Version, Review and Warnings off the right edge of the table; 660 tap targets under 44 px at 768 and below (Review buttons 28 px, inputs and selects 32 px, dialog close 28 px); dark mode unreachable (no provider); on phone the document text sits under all values, so selecting a value highlights a quote off screen; input borders about 1.3:1 against the page |
+| UI 2.1 tokens, fonts, theme structure, light / dark / system | implementer | todo | |
+| UI 2.2 status badge variants, components on tokens, missing shadcn components | implementer | todo | |
+| UI 3.1 prototype harness and option A artifact | implementer | todo | |
+| UI 3.2 option B artifact | implementer | todo | |
+| UI 3.3 option C artifact | implementer | todo | |
+| UI 4.1 picked theme, layout and navigation | implementer | todo | |
+| UI 4.2 list page | implementer | todo | |
+| UI 4.3 detail page | implementer | todo | |
+| UI 4.4 dialogs and toasts | implementer | todo | |
+| UI 4.5 empty, loading and error states | implementer | todo | |
+| UI 4.6 keyboard shortcuts | implementer | todo | |
+| UI 5.1 responsive pass at 360, 390, 768, 1024, 1280, 1440 | opus | todo | |
+| UI 5.2 accessibility pass | opus | todo | |
+| UI 5.3 after screenshots, before and after side by side | opus | todo | |
+| UI 5.4 README web part | opus | todo | |

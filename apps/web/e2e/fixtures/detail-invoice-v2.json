@@ -1,0 +1,217 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-invoice-001",
+    "type": "invoice",
+    "title": "Invoice — Meridian Office Supplies",
+    "currentVersion": 2,
+    "isCurrent": true,
+    "version": {
+      "id": "a2081162-d932-4228-b1c1-c6524e5b8d5d",
+      "version": 2,
+      "status": "extracted",
+      "attempt": 1,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": "unpdf@2.2.3 (pdfjs 6.5.438)",
+      "parsedText": "MERIDIAN OFFICE SUPPLIES LLC\n482 Commerce Way, Suite 210\nEastport, CA 94702\nINVOICE (REVISED)\nInvoice Number: INV-2025-0847\nIssue Date: 2025-09-14\nDue Date: 2025-11-13\nPayment Terms: Net 60\nBill To:\nLomi Labs Inc.\n900 Mission Street, Floor 5\nSan Francisco, CA 94103\nDescription Qty Unit Price Amount\n----------------------------------------------------------------------\nStanding desk, model SD-400 4 $589.00 $2,356.00\nErgonomic chair, model EC-220 6 $412.50 $2,475.00\nMonitor arm, dual, model MA-2 6 $89.00 $534.00\nDelivery and assembly 1 $275.00 $275.00\n----------------------------------------------------------------------\nSubtotal: $5,640.00\nSales Tax (8.625%): $486.45\nTotal Due: $6,126.45\nThis revised invoice supersedes the version issued on 2025-09-14 and\nreflects two additional ergonomic chairs and updated payment terms.\nPlease reference the invoice number on all payments.\nPayments by ACH to the account on file. A late fee of 1.5% per month\napplies to balances outstanding past the due date.\n",
+      "createdAt": "2026-11-28T19:15:34.886Z",
+      "extractedAt": "2026-11-28T19:15:46.207Z"
+    },
+    "versions": [
+      {
+        "version": 2,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:15:34.886Z"
+      },
+      {
+        "version": 1,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:14:13.666Z"
+      }
+    ],
+    "values": [
+      {
+        "id": "17893469-8d97-4c01-a5c7-af78dfca21f5",
+        "field": "invoice_number",
+        "fieldType": "string",
+        "label": "Invoice number",
+        "value": "INV-2025-0847",
+        "rawValue": "INV-2025-0847",
+        "evidence": "Invoice Number: INV-2025-0847",
+        "evidenceStart": 94,
+        "evidenceEnd": 123,
+        "gap": null,
+        "changeReason": null,
+        "state": "carried_over",
+        "review": {
+          "id": "9010c209-beb5-4fee-a65a-70a79f5bf485",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:46.207Z",
+          "carriedFromReviewId": "06fc8f0a-2e18-4e9e-933f-e2066a5fded3"
+        },
+        "previous": {
+          "valueId": "4f2c58e0-4969-485f-b609-dea336dfdca0",
+          "version": 1,
+          "value": "INV-2025-0847",
+          "evidence": "Invoice Number: INV-2025-0847",
+          "gap": null,
+          "review": {
+            "id": "06fc8f0a-2e18-4e9e-933f-e2066a5fded3",
+            "decision": "approved",
+            "correctedValue": null,
+            "note": null,
+            "createdAt": "2026-11-28T19:15:34.299Z",
+            "carriedFromReviewId": null
+          }
+        }
+      },
+      {
+        "id": "092a6afe-5b0a-4682-a2d6-9e0d4ff842b9",
+        "field": "issue_date",
+        "fieldType": "date",
+        "label": "Issue date",
+        "value": "2025-09-14",
+        "rawValue": "2025-09-14",
+        "evidence": "Issue Date: 2025-09-14",
+        "evidenceStart": 124,
+        "evidenceEnd": 146,
+        "gap": null,
+        "changeReason": null,
+        "state": "carried_over",
+        "review": {
+          "id": "ee09cc64-9512-49a6-ad0b-4ad7c82215e9",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:46.207Z",
+          "carriedFromReviewId": "9618dbbc-95ce-4b57-bf12-4c3f83cd39a8"
+        },
+        "previous": {
+          "valueId": "038a42f2-7610-4878-b5f5-4736a1f1915b",
+          "version": 1,
+          "value": "2025-09-14",
+          "evidence": "Issue Date: 2025-09-14",
+          "gap": null,
+          "review": {
+            "id": "9618dbbc-95ce-4b57-bf12-4c3f83cd39a8",
+            "decision": "approved",
+            "correctedValue": null,
+            "note": null,
+            "createdAt": "2026-11-28T19:15:34.331Z",
+            "carriedFromReviewId": null
+          }
+        }
+      },
+      {
+        "id": "fbafa5ff-b843-496d-8caf-571622d19974",
+        "field": "due_date",
+        "fieldType": "date",
+        "label": "Due date",
+        "value": "2025-11-13",
+        "rawValue": "2025-11-13",
+        "evidence": "Due Date: 2025-11-13",
+        "evidenceStart": 147,
+        "evidenceEnd": 167,
+        "gap": null,
+        "changeReason": "value_changed",
+        "state": "pending",
+        "review": null,
+        "previous": {
+          "valueId": "79cbe00c-1bb6-4cfc-be2d-90a05172cc9f",
+          "version": 1,
+          "value": "2025-10-14",
+          "evidence": "Due Date: 2025-10-14",
+          "gap": null,
+          "review": {
+            "id": "27eb4b06-9856-4337-814f-52314db75da4",
+            "decision": "approved",
+            "correctedValue": null,
+            "note": null,
+            "createdAt": "2026-11-28T19:15:34.365Z",
+            "carriedFromReviewId": null
+          }
+        }
+      },
+      {
+        "id": "21c7a89b-54b8-42da-85d2-dde96cdfd0b1",
+        "field": "vendor_name",
+        "fieldType": "string",
+        "label": "Vendor name",
+        "value": "MERIDIAN OFFICE SUPPLIES LLC",
+        "rawValue": "MERIDIAN OFFICE SUPPLIES LLC",
+        "evidence": "MERIDIAN OFFICE SUPPLIES LLC",
+        "evidenceStart": 0,
+        "evidenceEnd": 28,
+        "gap": null,
+        "changeReason": null,
+        "state": "carried_over",
+        "review": {
+          "id": "76b33249-d988-4c33-8fff-4407b59bf008",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:46.207Z",
+          "carriedFromReviewId": "69992d7e-71bc-445f-97f5-50e971fd2416"
+        },
+        "previous": {
+          "valueId": "ffccd182-2848-49f2-9480-93665e1f3ecb",
+          "version": 1,
+          "value": "MERIDIAN OFFICE SUPPLIES LLC",
+          "evidence": "MERIDIAN OFFICE SUPPLIES LLC",
+          "gap": null,
+          "review": {
+            "id": "69992d7e-71bc-445f-97f5-50e971fd2416",
+            "decision": "approved",
+            "correctedValue": null,
+            "note": null,
+            "createdAt": "2026-11-28T19:15:34.393Z",
+            "carriedFromReviewId": null
+          }
+        }
+      },
+      {
+        "id": "91227d28-e4c9-47ef-aaa1-da17a9452f88",
+        "field": "total_amount",
+        "fieldType": "money",
+        "label": "Total amount",
+        "value": "6126.45",
+        "rawValue": "6126.45",
+        "evidence": "Total Due: $6,126.45",
+        "evidenceStart": 675,
+        "evidenceEnd": 695,
+        "gap": null,
+        "changeReason": "value_changed",
+        "state": "pending",
+        "review": null,
+        "previous": {
+          "valueId": "37edf451-e475-4390-8d29-4891b75dfa8b",
+          "version": 1,
+          "value": "5230.29",
+          "evidence": "Total Due: $5,230.29",
+          "gap": null,
+          "review": {
+            "id": "14047b1d-5ea8-468d-a0cd-64714a71ecba",
+            "decision": "approved",
+            "correctedValue": null,
+            "note": "Matches purchase order PO-7731.",
+            "createdAt": "2026-11-28T19:15:34.415Z",
+            "carriedFromReviewId": null
+          }
+        }
+      }
+    ],
+    "summary": {
+      "changed": 2,
+      "carriedOver": 3,
+      "pending": 2,
+      "approved": 0,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": 1
+    }
+  }
+}

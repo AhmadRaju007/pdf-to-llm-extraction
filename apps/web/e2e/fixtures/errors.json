@@ -1,0 +1,81 @@
+{
+  "document_not_found": {
+    "status": 404,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "This document does not exist. It may have been removed; go back to the document list.",
+      "code": "document_not_found",
+      "requestId": "59194b8a-bb5d-40ff-ae4e-fae69805cec3"
+    }
+  },
+  "version_not_found": {
+    "status": 404,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "This document has no version 99. Pick one of its versions (1 to 2).",
+      "code": "version_not_found",
+      "requestId": "18e6aaf5-cc37-468a-a0c1-834a3dbc580e"
+    }
+  },
+  "version_not_current": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "This document has a newer version (v2). Reviews can only be added to the current version.",
+      "code": "version_not_current",
+      "requestId": "4058dbc5-d7b1-429a-8087-a3e89185e6d7"
+    }
+  },
+  "retry_not_allowed": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "This version already extracted successfully (status: extracted). Only failed versions can be retried.",
+      "code": "retry_not_allowed",
+      "requestId": "ace914b2-e3e9-4c67-b001-c0945d2d5b02"
+    }
+  },
+  "correction_value_required": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "Enter the corrected value before saving a correction.",
+      "code": "correction_value_required",
+      "requestId": "66491165-eac2-498b-92f4-dd5f0b57515f"
+    }
+  },
+  "correction_value_invalid": {
+    "status": 422,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "Enter a date as YYYY-MM-DD.",
+      "code": "correction_value_invalid",
+      "requestId": "d17392ff-11fd-4a54-9c30-a46c1fbde913"
+    }
+  },
+  "invalid_file": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "The uploaded file is not a PDF (it does not start with \"%PDF-\"). Upload a valid PDF file.",
+      "code": "invalid_file",
+      "requestId": "1e3cc41a-f52c-42b3-b7de-740dad590da3"
+    }
+  },
+  "database_unavailable": {
+    "status": 503,
+    "body": {
+      "success": false,
+      "data": null,
+      "message": "The service could not reach its database. Try again in a moment.",
+      "code": "database_unavailable"
+    }
+  }
+}

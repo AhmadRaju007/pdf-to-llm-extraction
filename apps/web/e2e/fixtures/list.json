@@ -1,0 +1,113 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "doc-4ca38dbf-c321-4802-bc18-6a6aebac0456",
+      "type": "lease",
+      "title": "Lease excerpt — 88 Pier Road, Unit 2",
+      "currentVersion": 1,
+      "status": "queued",
+      "needsReview": 0,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:16:25.782Z"
+    },
+    {
+      "id": "doc-a24ef9c6-121e-4886-9e87-f458399da61e",
+      "type": "market_report",
+      "title": "Market report — Harborview rental market, Q3 (board copy)",
+      "currentVersion": 1,
+      "status": "extracting",
+      "needsReview": 0,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:16:25.524Z"
+    },
+    {
+      "id": "doc-f1483925-bc9f-4025-817e-b3c973160626",
+      "type": "invoice",
+      "title": "Invoice — Meridian Office Supplies (duplicate upload)",
+      "currentVersion": 1,
+      "status": "extracted",
+      "needsReview": 5,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:16:23.191Z"
+    },
+    {
+      "id": "doc-7b144d47-89dc-486a-833c-494c9fd46d80",
+      "type": "market_report",
+      "title": "Market report excerpt — Eastport-Harborview Submarket rental market, third quarter 2025, prepared for the asset management committee, draft 4 with tracked changes accepted (final-final)",
+      "currentVersion": 1,
+      "status": "extracted",
+      "needsReview": 6,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:16:07.528Z"
+    },
+    {
+      "id": "doc-04d43e59-ac2a-46f5-ad03-a64f187aab11",
+      "type": "lease",
+      "title": "Lease — 14 Quay Lane (password protected scan)",
+      "currentVersion": 1,
+      "status": "failed",
+      "needsReview": 0,
+      "hasWarnings": false,
+      "errorCode": "parse_failed",
+      "errorMessage": "The PDF is password-protected. Remove the password and upload it again.",
+      "updatedAt": "2026-11-28T19:16:07.141Z"
+    },
+    {
+      "id": "doc-5af823c9-6445-4fd1-b035-954dc150408a",
+      "type": "invoice",
+      "title": "Invoice — Meridian Office Supplies (resent by email)",
+      "currentVersion": 1,
+      "status": "extracted",
+      "needsReview": 5,
+      "hasWarnings": true,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:16:06.554Z"
+    },
+    {
+      "id": "doc-report-001",
+      "type": "market_report",
+      "title": "Market report excerpt — Eastport Rental Market, Q3",
+      "currentVersion": 1,
+      "status": "extracted",
+      "needsReview": 4,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:14:15.006Z"
+    },
+    {
+      "id": "doc-lease-001",
+      "type": "lease",
+      "title": "Lease excerpt — 1200 Harbor Street, Unit 4B",
+      "currentVersion": 1,
+      "status": "extracted",
+      "needsReview": 2,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:14:15.006Z"
+    },
+    {
+      "id": "doc-invoice-001",
+      "type": "invoice",
+      "title": "Invoice — Meridian Office Supplies",
+      "currentVersion": 2,
+      "status": "extracted",
+      "needsReview": 2,
+      "hasWarnings": false,
+      "errorCode": null,
+      "errorMessage": null,
+      "updatedAt": "2026-11-28T19:15:46.207Z"
+    }
+  ]
+}

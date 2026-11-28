@@ -1,0 +1,156 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-invoice-001",
+    "type": "invoice",
+    "title": "Invoice — Meridian Office Supplies",
+    "currentVersion": 1,
+    "isCurrent": true,
+    "version": {
+      "id": "9c52c3ee-0fb1-46dc-9baa-b281f8014337",
+      "version": 1,
+      "status": "extracted",
+      "attempt": 1,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": "unpdf@2.2.3 (pdfjs 6.5.438)",
+      "parsedText": "MERIDIAN OFFICE SUPPLIES LLC\n482 Commerce Way, Suite 210\nEastport, CA 94702\nINVOICE\nInvoice Number: INV-2025-0847\nIssue Date: 2025-09-14\nDue Date: 2025-10-14\nPayment Terms: Net 30\nBill To:\nLomi Labs Inc.\n900 Mission Street, Floor 5\nSan Francisco, CA 94103\nDescription Qty Unit Price Amount\n----------------------------------------------------------------------\nStanding desk, model SD-400 4 $589.00 $2,356.00\nErgonomic chair, model EC-220 4 $412.50 $1,650.00\nMonitor arm, dual, model MA-2 6 $89.00 $534.00\nDelivery and assembly 1 $275.00 $275.00\n----------------------------------------------------------------------\nSubtotal: $4,815.00\nSales Tax (8.625%): $415.29\nTotal Due: $5,230.29\nPlease reference the invoice number on all payments.\nPayments by ACH to the account on file. A late fee of 1.5% per month\napplies to balances outstanding past the due date.\n",
+      "createdAt": "2026-11-28T19:14:13.666Z",
+      "extractedAt": "2026-11-28T19:14:15.000Z"
+    },
+    "versions": [
+      {
+        "version": 1,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:14:13.666Z"
+      }
+    ],
+    "values": [
+      {
+        "id": "4f2c58e0-4969-485f-b609-dea336dfdca0",
+        "field": "invoice_number",
+        "fieldType": "string",
+        "label": "Invoice number",
+        "value": "INV-2025-0847",
+        "rawValue": "INV-2025-0847",
+        "evidence": "Invoice Number: INV-2025-0847",
+        "evidenceStart": 84,
+        "evidenceEnd": 113,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "06fc8f0a-2e18-4e9e-933f-e2066a5fded3",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:34.299Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "038a42f2-7610-4878-b5f5-4736a1f1915b",
+        "field": "issue_date",
+        "fieldType": "date",
+        "label": "Issue date",
+        "value": "2025-09-14",
+        "rawValue": "2025-09-14",
+        "evidence": "Issue Date: 2025-09-14",
+        "evidenceStart": 114,
+        "evidenceEnd": 136,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "9618dbbc-95ce-4b57-bf12-4c3f83cd39a8",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:34.331Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "79cbe00c-1bb6-4cfc-be2d-90a05172cc9f",
+        "field": "due_date",
+        "fieldType": "date",
+        "label": "Due date",
+        "value": "2025-10-14",
+        "rawValue": "2025-10-14",
+        "evidence": "Due Date: 2025-10-14",
+        "evidenceStart": 137,
+        "evidenceEnd": 157,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "27eb4b06-9856-4337-814f-52314db75da4",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:34.365Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "ffccd182-2848-49f2-9480-93665e1f3ecb",
+        "field": "vendor_name",
+        "fieldType": "string",
+        "label": "Vendor name",
+        "value": "MERIDIAN OFFICE SUPPLIES LLC",
+        "rawValue": "MERIDIAN OFFICE SUPPLIES LLC",
+        "evidence": "MERIDIAN OFFICE SUPPLIES LLC",
+        "evidenceStart": 0,
+        "evidenceEnd": 28,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "69992d7e-71bc-445f-97f5-50e971fd2416",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:15:34.393Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "37edf451-e475-4390-8d29-4891b75dfa8b",
+        "field": "total_amount",
+        "fieldType": "money",
+        "label": "Total amount",
+        "value": "5230.29",
+        "rawValue": "5230.29",
+        "evidence": "Total Due: $5,230.29",
+        "evidenceStart": 665,
+        "evidenceEnd": 685,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "14047b1d-5ea8-468d-a0cd-64714a71ecba",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": "Matches purchase order PO-7731.",
+          "createdAt": "2026-11-28T19:15:34.415Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      }
+    ],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 0,
+      "approved": 5,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}

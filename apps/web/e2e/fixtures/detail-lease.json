@@ -1,0 +1,142 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-lease-001",
+    "type": "lease",
+    "title": "Lease excerpt — 1200 Harbor Street, Unit 4B",
+    "currentVersion": 1,
+    "isCurrent": true,
+    "version": {
+      "id": "287ca96b-5a06-47f6-a979-da48332da6c7",
+      "version": 1,
+      "status": "extracted",
+      "attempt": 1,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": "unpdf@2.2.3 (pdfjs 6.5.438)",
+      "parsedText": "RESIDENTIAL LEASE AGREEMENT (EXCERPT)\nPremises: 1200 Harbor Street, Unit 4B, Eastport, CA 94701\n1. PARTIES. This Lease Agreement is entered into between Harborview\nResidential LP (\"Landlord\") and Dana Okafor (\"Tenant\").\n2. TERM. The initial term of this Lease shall be twenty-four (24)\nmonths, commencing on March 1, 2025 and ending on February 28, 2027,\nunless terminated earlier in accordance with this Agreement.\n3. RENT. Tenant shall pay Landlord monthly rent of $2,350.00, due on\nthe first day of each calendar month. Rent received after the fifth\nday of the month is subject to a late charge of $75.00.\n4. SECURITY DEPOSIT. Upon execution of this Agreement, Tenant shall\ndeposit with Landlord the sum of $3,525.00 as a security deposit,\nto be held and disbursed in accordance with applicable law.\n5. UTILITIES. Tenant is responsible for electricity, gas, and\ninternet service. Landlord pays for water, sewer, and refuse\ncollection.\n6. OCCUPANCY. The Premises shall be occupied solely by Tenant and\none additional registered occupant. Subletting requires Landlord's\nprior written consent.\n",
+      "createdAt": "2026-11-28T19:14:13.670Z",
+      "extractedAt": "2026-11-28T19:14:15.006Z"
+    },
+    "versions": [
+      {
+        "version": 1,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:14:13.670Z"
+      }
+    ],
+    "values": [
+      {
+        "id": "fecf070b-2679-4c50-99bf-15b0d0b8801b",
+        "field": "tenant_name",
+        "fieldType": "string",
+        "label": "Tenant name",
+        "value": "Dana Okafor",
+        "rawValue": "Dana Okafor",
+        "evidence": "and Dana Okafor (\"Tenant\")",
+        "evidenceStart": 192,
+        "evidenceEnd": 218,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "3aaa9cd0-bb9a-41a9-b785-cde475407860",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": null,
+          "createdAt": "2026-11-28T19:16:05.766Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "c2a7e1c7-478b-4c29-a5b9-79c73bca262b",
+        "field": "monthly_rent",
+        "fieldType": "money",
+        "label": "Monthly rent",
+        "value": "2350.00",
+        "rawValue": "2350.00",
+        "evidence": "monthly rent of $2,350.00",
+        "evidenceStart": 451,
+        "evidenceEnd": 476,
+        "gap": null,
+        "changeReason": null,
+        "state": "approved",
+        "review": {
+          "id": "577462fe-d470-4976-b6e6-69db5e76f5b6",
+          "decision": "approved",
+          "correctedValue": null,
+          "note": "Checked against section 3.",
+          "createdAt": "2026-11-28T19:16:05.809Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "38b683c8-792b-4b95-b462-b03eff61920c",
+        "field": "security_deposit",
+        "fieldType": "money",
+        "label": "Security deposit",
+        "value": "3525.00",
+        "rawValue": "3525.00",
+        "evidence": "the sum of $3,525.00 as a security deposit",
+        "evidenceStart": 699,
+        "evidenceEnd": 741,
+        "gap": null,
+        "changeReason": null,
+        "state": "corrected",
+        "review": {
+          "id": "894d92f4-897d-4d28-a378-6a7b3ebd873e",
+          "decision": "corrected",
+          "correctedValue": "3600.00",
+          "note": "Amended by addendum A, signed 2025-02-20.",
+          "createdAt": "2026-11-28T19:16:05.857Z",
+          "carriedFromReviewId": null
+        },
+        "previous": null
+      },
+      {
+        "id": "23b117c2-a0cd-4f6c-9aaf-ed5500fb5478",
+        "field": "lease_start",
+        "fieldType": "date",
+        "label": "Lease start date",
+        "value": "2025-03-01",
+        "rawValue": "2025-03-01",
+        "evidence": "commencing on March 1, 2025",
+        "evidenceStart": 294,
+        "evidenceEnd": 321,
+        "gap": null,
+        "changeReason": null,
+        "state": "pending",
+        "review": null,
+        "previous": null
+      },
+      {
+        "id": "777a0eb3-ed85-4fd1-af1f-138db2511e20",
+        "field": "term_months",
+        "fieldType": "number",
+        "label": "Lease term (months)",
+        "value": "24",
+        "rawValue": "24",
+        "evidence": "twenty-four (24)\nmonths",
+        "evidenceStart": 269,
+        "evidenceEnd": 292,
+        "gap": null,
+        "changeReason": null,
+        "state": "pending",
+        "review": null,
+        "previous": null
+      }
+    ],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 2,
+      "approved": 2,
+      "corrected": 1,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-invoice-001",
+    "type": "invoice",
+    "title": "Invoice — Meridian Office Supplies",
+    "currentVersion": 2,
+    "isCurrent": true,
+    "version": {
+      "id": "a2081162-d932-4228-b1c1-c6524e5b8d5d",
+      "version": 2,
+      "status": "queued",
+      "attempt": 0,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": null,
+      "parsedText": null,
+      "createdAt": "2026-11-28T19:15:34.886Z",
+      "extractedAt": null
+    },
+    "versions": [
+      {
+        "version": 2,
+        "status": "queued",
+        "createdAt": "2026-11-28T19:15:34.886Z"
+      },
+      {
+        "version": 1,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:14:13.666Z"
+      }
+    ],
+    "values": [],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 0,
+      "approved": 0,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}

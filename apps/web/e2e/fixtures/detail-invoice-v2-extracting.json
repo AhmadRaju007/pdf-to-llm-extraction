@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-invoice-001",
+    "type": "invoice",
+    "title": "Invoice — Meridian Office Supplies",
+    "currentVersion": 2,
+    "isCurrent": true,
+    "version": {
+      "id": "a2081162-d932-4228-b1c1-c6524e5b8d5d",
+      "version": 2,
+      "status": "extracting",
+      "attempt": 1,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": "unpdf@2.2.3 (pdfjs 6.5.438)",
+      "parsedText": "MERIDIAN OFFICE SUPPLIES LLC\n482 Commerce Way, Suite 210\nEastport, CA 94702\nINVOICE (REVISED)\nInvoice Number: INV-2025-0847\nIssue Date: 2025-09-14\nDue Date: 2025-11-13\nPayment Terms: Net 60\nBill To:\nLomi Labs Inc.\n900 Mission Street, Floor 5\nSan Francisco, CA 94103\nDescription Qty Unit Price Amount\n----------------------------------------------------------------------\nStanding desk, model SD-400 4 $589.00 $2,356.00\nErgonomic chair, model EC-220 6 $412.50 $2,475.00\nMonitor arm, dual, model MA-2 6 $89.00 $534.00\nDelivery and assembly 1 $275.00 $275.00\n----------------------------------------------------------------------\nSubtotal: $5,640.00\nSales Tax (8.625%): $486.45\nTotal Due: $6,126.45\nThis revised invoice supersedes the version issued on 2025-09-14 and\nreflects two additional ergonomic chairs and updated payment terms.\nPlease reference the invoice number on all payments.\nPayments by ACH to the account on file. A late fee of 1.5% per month\napplies to balances outstanding past the due date.\n",
+      "createdAt": "2026-11-28T19:15:34.886Z",
+      "extractedAt": null
+    },
+    "versions": [
+      {
+        "version": 2,
+        "status": "extracting",
+        "createdAt": "2026-11-28T19:15:34.886Z"
+      },
+      {
+        "version": 1,
+        "status": "extracted",
+        "createdAt": "2026-11-28T19:14:13.666Z"
+      }
+    ],
+    "values": [],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 0,
+      "approved": 0,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}

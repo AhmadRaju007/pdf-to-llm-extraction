@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "data": {
+    "id": "doc-4ca38dbf-c321-4802-bc18-6a6aebac0456",
+    "type": "lease",
+    "title": "Lease excerpt — 88 Pier Road, Unit 2",
+    "currentVersion": 1,
+    "isCurrent": true,
+    "version": {
+      "id": "1ce55d93-f1ab-4c48-b7f7-fc66f29e5c44",
+      "version": 1,
+      "status": "queued",
+      "attempt": 0,
+      "errorCode": null,
+      "errorMessage": null,
+      "warnings": [],
+      "parser": null,
+      "parsedText": null,
+      "createdAt": "2026-11-28T19:16:25.782Z",
+      "extractedAt": null
+    },
+    "versions": [
+      {
+        "version": 1,
+        "status": "queued",
+        "createdAt": "2026-11-28T19:16:25.782Z"
+      }
+    ],
+    "values": [],
+    "summary": {
+      "changed": 0,
+      "carriedOver": 0,
+      "pending": 0,
+      "approved": 0,
+      "corrected": 0,
+      "gaps": 0,
+      "baselineVersion": null
+    }
+  }
+}
