@@ -1,13 +1,16 @@
 import { useTheme } from "next-themes"
+import { useIsMd } from "@/hooks/use-media-query"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+  const isMd = useIsMd()
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
+      position={isMd ? "bottom-right" : "top-center"}
       className="toaster group"
       icons={{
         success: (
@@ -31,7 +34,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "var(--radius-xl)",
         } as React.CSSProperties
       }
       toastOptions={{

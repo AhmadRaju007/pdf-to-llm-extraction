@@ -221,7 +221,7 @@ describe("DocumentDetailPage", () => {
 
     serve();
     renderAt("/documents/doc-1");
-    await screen.findByText("acme.pdf");
+    await screen.findByRole("heading", { name: "acme.pdf" });
     expect(
       screen.queryByRole("button", { name: "Retry extraction" }),
     ).not.toBeInTheDocument();

@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { describeError, messageForCode, serverMessage } from '@/lib/errors';
 import { DOCUMENT_TYPE_LABELS } from '@/lib/labels';
+import { useBreadcrumbTitle } from '@/hooks/use-breadcrumb-title';
 import { useDocument, useRetry } from '@/lib/queries';
 
 function parseVersion(raw: string | null): number | null {
@@ -28,6 +29,7 @@ export function DocumentDetailPage() {
   const wanted = parseVersion(searchParams.get('version'));
   const { data, error, isPending } = useDocument(id, wanted);
   const retry = useRetry(id);
+  useBreadcrumbTitle(data?.title ?? null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Values that still need a review come first; registry order is kept inside each group.

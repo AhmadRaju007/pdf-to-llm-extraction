@@ -51,19 +51,27 @@ describe('ThemeProvider', () => {
 
   it('applies and stores the theme name', () => {
     renderProvider();
-    expect(document.documentElement.dataset.theme).toBe('neutral');
+    expect(document.documentElement.dataset.theme).toBe('workspace');
 
-    act(() => latestAppTheme.setTheme('neutral'));
-    expect(document.documentElement.dataset.theme).toBe('neutral');
-    expect(window.localStorage.getItem('lomi-ui-theme')).toBe('neutral');
+    act(() => latestAppTheme.setTheme('workspace'));
+    expect(document.documentElement.dataset.theme).toBe('workspace');
+    expect(window.localStorage.getItem('lomi-ui-theme')).toBe('workspace');
   });
 
-  it('falls back to neutral for an unknown stored theme', () => {
+  it('falls back to workspace for an unknown stored theme', () => {
     window.localStorage.setItem('lomi-ui-theme', 'does-not-exist');
     renderProvider();
 
-    expect(latestAppTheme.theme).toBe('neutral');
-    expect(document.documentElement.dataset.theme).toBe('neutral');
+    expect(latestAppTheme.theme).toBe('workspace');
+    expect(document.documentElement.dataset.theme).toBe('workspace');
+  });
+
+  it('falls back to workspace when the stored theme is one that was removed', () => {
+    window.localStorage.setItem('lomi-ui-theme', 'neutral');
+    renderProvider();
+
+    expect(latestAppTheme.theme).toBe('workspace');
+    expect(document.documentElement.dataset.theme).toBe('workspace');
   });
 
   it('does not crash when localStorage throws', () => {
@@ -75,7 +83,7 @@ describe('ThemeProvider', () => {
     });
 
     expect(() => renderProvider()).not.toThrow();
-    expect(() => act(() => latestAppTheme.setTheme('neutral'))).not.toThrow();
-    expect(latestAppTheme.theme).toBe('neutral');
+    expect(() => act(() => latestAppTheme.setTheme('workspace'))).not.toThrow();
+    expect(latestAppTheme.theme).toBe('workspace');
   });
 });

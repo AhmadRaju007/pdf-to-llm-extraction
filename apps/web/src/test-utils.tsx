@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import type { DocumentDetail, ValueView } from '@lomi/core';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { routes } from '@/routes';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -31,7 +32,9 @@ export function renderAt(path: string) {
   return render(
     <ThemeProvider>
       <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
+        <TooltipProvider>
+          <RouterProvider router={router} />
+        </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>,
   );

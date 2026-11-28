@@ -22,4 +22,18 @@ describe('ThemeMenu', () => {
 
     expect(document.documentElement).toHaveClass('dark');
   });
+
+  it('offers the three colour modes and no theme choice while there is one theme', async () => {
+    render(
+      <ThemeProvider>
+        <ThemeMenu />
+      </ThemeProvider>,
+    );
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Theme and colour mode' }), { key: 'Enter' });
+    const items = await screen.findAllByRole('menuitemradio');
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Light', 'Dark', 'System']);
+    expect(screen.queryByText('Theme')).not.toBeInTheDocument();
+  });
 });

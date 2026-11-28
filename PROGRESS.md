@@ -1,7 +1,7 @@
 # Progress
 
-- **Overall:** 102 / 112 slices done (91%)
-- **Step in progress:** UI 3 done; waiting for the pick of option A, B or C
+- **Overall:** 103 / 112 slices done (92%)
+- **Step in progress:** UI 4 (option A Workspace picked): list and detail pages in parallel
 - **Last update:** 2026-11-29 02:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
@@ -149,7 +149,7 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 3.1 option A Workspace artifact | implementer | done | `check-tokens.mjs`: 71 tokens per mode, 39 text and 4 non-text pairs pass; `layout-check.py`: 108 pages (6 widths, light and dark, 9 scenes), 0 overflow, 0 targets under 44 px at 768 and below; `check.py` OK; chrome deepened by opus to oklch 0.25 with a brighter indigo pill (the agent had lightened the bar to 0.49); published https://claude.ai/artifact/TbhC158sa2yAhVe7YJmHxQ |
 | UI 3.2 option B Reading room artifact | implementer | done | `check-tokens.mjs`: 71 tokens, 50 pairs per mode pass; `layout-check.py`: 90 screenshots, 0 overflow, 0 overlapping notes, every note within 160 px of its quote at 1280 and 1440, 0 small targets; `check.py` OK; published https://claude.ai/artifact/4sY1JJ3mj4FGb4YwTmDhkB |
 | UI 3.3 option C Review console artifact | implementer | done | `check-tokens.mjs`: 51 text and 3 non-text pairs per mode pass; `layout-check.py`: 12 runs, 79 screenshots, 0 overflow, 0 small targets, keyboard flow at 1280 (j/k, a, c, Escape, ], ?) asserted; `check.py` OK; published https://claude.ai/artifact/NodConoR35th2zj3VT26bC |
-| UI 4.1 picked theme, layout and navigation | implementer | todo | |
+| UI 4.1 picked theme, layout and navigation | implementer | done | Workspace is the only theme (neutral, Reading room and Console dropped by the owner); radius scale 4 / 6 / 8 px (badges / controls / containers) pinned by `radius.test.ts`; container edges are real borders, not outside rings, and the resize handle draws no line (`borders.test.ts`), fixing corner-only and doubled borders the owner reported; top bar + 72 px rail at lg, nav sheet below; `/?filter=` views with counts from the cached list, no extra request on detail (`AppLayout.test.tsx`); `ResponsiveDialog` and toast placement shared for 4.2/4.3; turbo typecheck, lint, test (19 files, 114 tests), build green; screenshots 390/1280 light and dark: 0 overflow |
 | UI 4.2 list page | implementer | todo | |
 | UI 4.3 detail page | implementer | todo | |
 | UI 4.4 dialogs and toasts | implementer | todo | |

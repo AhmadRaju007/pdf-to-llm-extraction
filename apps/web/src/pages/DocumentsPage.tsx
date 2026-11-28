@@ -1,5 +1,5 @@
 import { TriangleAlertIcon } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { StatusBadge } from '@/components/StatusBadge';
 import { UploadDocument } from '@/components/UploadDocument';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { describeError, messageForCode } from '@/lib/errors';
 import { DOCUMENT_TYPE_LABELS } from '@/lib/labels';
+import { FILTER_PARAM, matchesFilter, parseFilter } from '@/lib/filters';
+import { navItemFor } from '@/lib/nav-items';
 import { useDocuments } from '@/lib/queries';
 
 /** The version's own failure message (more specific than the per-code text), else the text for its code. */
@@ -15,10 +17,13 @@ const failureText = (d: { errorCode: string | null; errorMessage: string | null 
 
 export function DocumentsPage() {
   const { data, error, isPending } = useDocuments();
+  const [searchParams] = useSearchParams();
+  const filter = parseFilter(searchParams.get(FILTER_PARAM));
+  const documents = data?.filter((document) => matchesFilter(document, filter));
 
   return (
     <section className="grid gap-4">
-      <h2 className="text-lg font-medium">Documents</h2>
+      <h2 className="text-lg font-medium">{navItemFor(filter).heading}</h2>
       <UploadDocument />
       {error ? (
         <Alert variant="destructive" role="alert">
@@ -26,9 +31,16 @@ export function DocumentsPage() {
         </Alert>
       ) : null}
       {isPending && !error ? <Skeleton className="h-24 w-full" /> : null}
-      {data ? (
+      {data && documents ? (
         data.length === 0 ? (
           <p className="text-sm text-muted-foreground">No documents yet. Upload a PDF to get started.</p>
+        ) : documents.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No documents match this view.{' '}
+            <Link to="/" className="underline">
+              All documents
+            </Link>
+          </p>
         ) : (
           <Table>
             <TableHeader>
@@ -42,7 +54,7 @@ export function DocumentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((d) => (
+              {documents.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell className="whitespace-normal break-words sm:whitespace-nowrap">
                     <Link to={`/documents/${d.id}`} className="font-medium underline">

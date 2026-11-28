@@ -73,6 +73,7 @@ const NON_TEXT_PAIRS: [string, string][] = [
   ['ring', 'background'],
   ['input', 'background'],
   ['sidebar-ring', 'sidebar'],
+  ['sidebar-primary', 'sidebar'],
 ];
 
 type TokenBlock = Record<string, string>;
