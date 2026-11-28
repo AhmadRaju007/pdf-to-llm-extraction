@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createStub,
+  runsOf,
+  seedInvoiceV1,
+  transientResult,
+  untilAborted,
+  useHarness,
+  valuesOf,
+  versionRow,
+  waitFor,
+} from './helpers.js';
+import type { ExtractionResult } from '../src/llm.js';
+
+const h = useHarness('errors');
+
+const statusIs = (id: string, ...wanted: string[]) => async () =>
+  wanted.includes((await versionRow(h.prisma, id)).status);
+
+describe('error handling', () => {
+  it('a transient error once, then success: extracted on attempt 2 with 2 run rows', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub({ onCall: (n) => (n === 1 ? transientResult('stub: 503 from provider') : undefined) });
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'extracted'), 'extraction');
+
+    const v = await versionRow(h.prisma, id);
+    expect(v.attempt).toBe(2);
+    expect(v.errorCode).toBeNull();
+    const runs = await runsOf(h.prisma, id);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]).toMatchObject({ attempt: 1, errorCode: 'llm_transient', errorMessage: 'stub: 503 from provider' });
+    expect(runs[0]?.request).toEqual({ sent: true });
+    expect(runs[1]).toMatchObject({ attempt: 2, errorCode: null });
+    expect(await valuesOf(h.prisma, id)).toHaveLength(5);
+  });
+
+  it('three transient errors: failed with attempts_exhausted naming the last error, 3 run rows', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub({ onCall: (n) => transientResult(`stub: failure number ${n}`) });
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'failed'), 'failure');
+
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', attempt: 3, errorCode: 'attempts_exhausted', leaseExpiresAt: null });
+    expect(v.errorMessage).toContain('stub: failure number 3');
+    expect(stub.calls).toHaveLength(3);
+    const runs = await runsOf(h.prisma, id);
+    expect(runs.map((r) => r.errorCode)).toEqual(['llm_transient', 'llm_transient', 'llm_transient']);
+    expect(runs.every((r) => r.finishedAt !== null)).toBe(true);
+    expect(await valuesOf(h.prisma, id)).toHaveLength(0);
+  });
+
+  it('a permanent error (llm_invalid_output) fails at once', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const bad: ExtractionResult = {
+      ok: false,
+      error: { kind: 'permanent', code: 'llm_invalid_output', message: 'stub: the model answered with something else' },
+      call: { provider: 'fake', model: 'stub-model', request: { sent: true }, rawResponse: { junk: 1 } },
+    };
+    const stub = createStub({ onCall: () => bad });
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'failed'), 'failure');
+
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ attempt: 1, errorCode: 'llm_invalid_output' });
+    expect(v.errorMessage).toBe('stub: the model answered with something else');
+    const runs = await runsOf(h.prisma, id);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.rawResponse).toEqual({ junk: 1 });
+    expect(stub.calls).toHaveLength(1);
+  });
+
+  it('bytes that are not a PDF fail with parse_failed and never reach the model', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    await h.prisma.documentVersion.update({
+      where: { id },
+      data: { fileBytes: Buffer.from('this is not a pdf at all') },
+    });
+    const stub = createStub();
+    const outcome = await h.runtime({ extractor: stub }).processVersion(id);
+    expect(outcome).toBe('failed');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', errorCode: 'parse_failed', attempt: 1, parsedText: null });
+    expect(stub.calls).toHaveLength(0);
+    const runs = await runsOf(h.prisma, id);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.errorCode).toBe('parse_failed');
+  });
+
+  it('an unknown exception is treated as transient with internal_error and never leaks its message', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub({
+      onCall: (n) => {
+        if (n === 1) throw new Error('secret internal detail');
+      },
+    });
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'extracted'), 'extraction after the exception');
+    const runs = await runsOf(h.prisma, id);
+    expect(runs[0]?.errorCode).toBe('internal_error');
+    expect(runs[0]?.errorMessage).not.toContain('secret');
+  });
+
+  it('the job deadline aborts the call: job_deadline_exceeded is transient, then attempts_exhausted', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    let aborted = 0;
+    const stub = createStub({
+      onCall: async (_n, req) => {
+        const r = await untilAborted(req.signal);
+        aborted++;
+        return r;
+      },
+    });
+    await h.runtime({ extractor: stub, jobDeadlineMs: 250 }).start();
+    await waitFor(statusIs(id, 'failed'), 'exhaustion by deadline');
+    expect(aborted).toBe(3);
+    const v = await versionRow(h.prisma, id);
+    expect(v.errorCode).toBe('attempts_exhausted');
+    expect(v.errorMessage).toContain('job_deadline_exceeded');
+    const runs = await runsOf(h.prisma, id);
+    expect(runs.map((r) => r.errorCode)).toEqual([
+      'job_deadline_exceeded',
+      'job_deadline_exceeded',
+      'job_deadline_exceeded',
+    ]);
+  });
+
+  it('llm_not_configured fails the version with the config message; booting with a valid extractor requeues it', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const message = 'LLM_API_KEY is not set for provider "anthropic".';
+    const unconfigured = h.runtime({
+      extractorError: { kind: 'not_configured', code: 'llm_not_configured', message },
+    });
+    await unconfigured.start();
+    await waitFor(statusIs(id, 'failed'), 'llm_not_configured failure');
+    const failed = await versionRow(h.prisma, id);
+    expect(failed).toMatchObject({ errorCode: 'llm_not_configured', errorMessage: message, attempt: 1 });
+    await unconfigured.stop();
+
+    const stub = createStub();
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'extracted'), 'extraction after the requeue on boot');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ attempt: 2, attemptLimit: 4, errorCode: null, errorMessage: null });
+    const runs = await runsOf(h.prisma, id);
+    expect(runs.map((r) => r.errorCode)).toEqual(['llm_not_configured', null]);
+    expect(await valuesOf(h.prisma, id)).toHaveLength(5);
+  });
+});

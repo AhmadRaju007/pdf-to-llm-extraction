@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 24 / 49 slices done (49%)
-- **Step in progress:** 4. api, worker, reconciler, integration tests (paused for user review of the live run)
-- **Last update:** 2026-11-28 16:12 UTC
+- **Overall:** 35 / 49 slices done (71%)
+- **Step in progress:** 5. web (step 6 Docker work started alongside)
+- **Last update:** 2026-11-28 14:56 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -50,17 +50,17 @@ is `done` only after opus reviewed the diff and the named check passed.
 
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
-| 4.1 db: lease sweep SQL | opus | todo | |
-| 4.2 api: bootstrap, exhaustive code->status map, global filter | implementer | todo | |
-| 4.3 api: upload + new version tx, supersede, 202, offline-safe enqueue | implementer | todo | |
-| 4.4 api: list, detail (?version=N), progress | implementer | todo | |
-| 4.5 api: review endpoint, 409/422 | implementer | todo | |
-| 4.6 api: retry + API-side sweep | implementer | todo | |
-| 4.7 api: integration test per error code + 503 + filter unreachable | implementer | todo | |
-| 4.8 worker: claim, heartbeat, fenced writes, commit tx | implementer | todo | |
-| 4.9 worker: error classes, attempt cap, timeouts, llm_not_configured | implementer | todo | |
-| 4.10 worker: reconciler + lease sweep + SIGTERM release | implementer | todo | |
-| 4.11 e2e on fake: approve v1, upload v2 -> 2 pending, 3 carried | opus | todo | |
+| 4.1 db: lease sweep SQL | opus | done | `packages/db/test/sweep.test.ts` 3 tests on real Postgres: requeue/fail at attempt_limit, live lease untouched, runs closed, 2 concurrent sweeps no doubles |
+| 4.2 api: bootstrap, exhaustive code->status map, global filter | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): `http-status.test.ts` incl. @ts-expect-error on incomplete map; `filter.test.ts` |
+| 4.3 api: upload + new version tx, supersede, 202, offline-safe enqueue | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): 202 <1s with Redis down; 20 concurrent uploads -> versions 2..21, one current; tx reviewed by opus |
+| 4.4 api: list, detail (?version=N), progress | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): ?version=N own text+offsets; exclusive counts + gaps overlay |
+| 4.5 api: review endpoint, 409/422 | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): append-only latest wins, version_not_current, version_not_extracted, correction_value_invalid |
+| 4.6 api: retry + API-side sweep | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): `sweep.test.ts` stuck extracting requeued with no worker; double retry -> one 202 one 409 |
+| 4.7 api: integration test per error code + 503 + filter unreachable | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): `errors.test.ts` one test per code, 503 database_unavailable no stack, internal_error counter 0 |
+| 4.8 worker: claim, heartbeat, fenced writes, commit tx | implementer | done | `turbo run test --filter=@lomi/worker` (17 tests, 3 consecutive green runs): same version twice -> one claim, stale commit refused; SQL reviewed line by line by opus (added run close on supersede) |
+| 4.9 worker: error classes, attempt cap, timeouts, llm_not_configured | implementer | done | `turbo run test --filter=@lomi/worker` (17 tests, 3 consecutive green runs): `errors.test.ts` transient->retry, 3x -> attempts_exhausted, permanent, parse_failed, deadline, not_configured requeued on boot |
+| 4.10 worker: reconciler + lease sweep + SIGTERM release | implementer | done | `turbo run test --filter=@lomi/worker` (17 tests, 3 consecutive green runs): `reconcile.test.ts` FLUSHDB then reconcile; `fencing.test.ts` lease expiry + supersede mid-run; `shutdown.test.ts` |
+| 4.11 e2e on fake: approve v1, upload v2 -> 2 pending, 3 carried | opus | done | `turbo run test --filter=@lomi/worker` (17 tests, 3 consecutive green runs): `carryover.test.ts` progress pending 2 / carriedOver 3, carried reviews point at v1 reviews |
 
 ## Step 5: web
 

@@ -25,6 +25,7 @@ export const ERROR_CODES = [
   'job_deadline_exceeded',
   'lease_expired',
   'worker_shutdown',
+  'version_superseded',
   'route_not_found',
 ] as const;
 
@@ -56,5 +57,6 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   job_deadline_exceeded: 'Extraction took too long and was stopped. Retry the extraction.',
   lease_expired: 'The worker processing this version stopped responding. It is queued again automatically.',
   worker_shutdown: 'The worker was shut down while extracting this version. It is queued again automatically.',
+  version_superseded: 'A newer version was uploaded while this one was being extracted. The newer version is extracted instead.',
   route_not_found: 'This API route does not exist. Check the method and path.',
 };

@@ -77,6 +77,7 @@ model DocumentVersion {
   warnings       Json            @default("[]") @db.JsonB
   status         VersionStatus   @default(queued)
   attempt        Int             @default(0)
+  attemptLimit   Int             @default(3) @map("attempt_limit")
   leaseExpiresAt DateTime?       @map("lease_expires_at") @db.Timestamptz(6)
   errorCode      String?         @map("error_code")
   errorMessage   String?         @map("error_message")
