@@ -1,7 +1,6 @@
 import { MAX_ATTEMPTS } from '@lomi/core';
 import { sweepExpiredLeases } from '@lomi/db';
 import type { PrismaClient } from '@lomi/db';
-import { errorFields } from './config.js';
 import type { Logger } from './config.js';
 import { requeueNotConfigured } from './fail.js';
 
@@ -21,7 +20,19 @@ export function createReconciler(deps: ReconcilerDeps) {
 
   async function reconcileOnce(): Promise<void> {
     const swept = await sweepExpiredLeases(prisma);
-    if (swept.length > 0) log('warn', 'expired leases swept', { swept });
+    for (const s of swept) {
+      log.warn(
+        {
+          documentId: s.documentId,
+          versionId: s.id,
+          attempt: s.attempt,
+          fromStatus: 'extracting',
+          toStatus: s.status,
+          code: s.status === 'failed' ? 'attempts_exhausted' : 'lease_expired',
+        },
+        'status changed',
+      );
+    }
 
     // Every queued row that still has attempts left.
     const queued = await prisma.$queryRaw<{ id: string; attempt: number }[]>`
@@ -36,7 +47,7 @@ export function createReconciler(deps: ReconcilerDeps) {
     try {
       await reconcileOnce();
     } catch (err) {
-      log('error', 'reconcile failed', errorFields(err));
+      log.error({ err: err }, 'reconcile failed');
     }
   }
 
@@ -44,9 +55,14 @@ export function createReconciler(deps: ReconcilerDeps) {
   async function requeueUnconfigured(): Promise<void> {
     try {
       const rows = await requeueNotConfigured(prisma, MAX_ATTEMPTS);
-      if (rows.length > 0) log('info', 'requeued versions that failed with llm_not_configured', { count: rows.length });
+      for (const r of rows) {
+        log.info(
+          { versionId: r.id, attempt: r.attempt, fromStatus: 'failed', toStatus: 'queued', code: 'llm_not_configured' },
+          'status changed',
+        );
+      }
     } catch (err) {
-      log('error', 'requeue of llm_not_configured versions failed', errorFields(err));
+      log.error({ err: err }, 'requeue of llm_not_configured versions failed');
     }
   }
 

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { createLogger } from "@lomi/logger";
 import { createPrismaClient, type DocumentType } from "./client.js";
 
 interface ManifestEntry {
@@ -62,10 +63,11 @@ export async function seed(databaseUrl?: string): Promise<string[]> {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const log = createLogger({ name: "migrate", env: process.env });
   seed().then(
-    (lines) => console.log(`seed: ${lines.join("; ")}`),
+    (results) => log.info({ results }, "seed finished"),
     (err: unknown) => {
-      console.error(err);
+      log.error({ err }, "seed failed");
       process.exit(1);
     },
   );

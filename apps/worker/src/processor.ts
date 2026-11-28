@@ -4,7 +4,8 @@ import type { PrismaClient } from '@lomi/db';
 import { safeParsePdf } from '@lomi/extraction';
 import { claimVersion } from './claim.js';
 import { commitExtraction } from './commit.js';
-import { errorFields } from './config.js';
+import { CodedError } from './config.js';
+import { serializeError } from '@lomi/logger';
 import type { Logger, WorkerTimings } from './config.js';
 import { closeSupersededRun, failVersion, releaseVersion, writeParseResult } from './fail.js';
 import type { AttemptRef, CallRecord } from './fail.js';
@@ -30,6 +31,8 @@ interface Job {
   fileName: string;
   parsedText: string | null;
   attemptLimit: number;
+  /** Child logger carrying documentId, versionId, attempt and runId. */
+  log: Logger;
   controller: AbortController;
   reason: AbortReason | null;
   stopHeartbeat: () => void;
@@ -88,15 +91,21 @@ export function createProcessor(deps: ProcessorDeps) {
     await Promise.race([all, new Promise((r) => setTimeout(r, timeoutMs).unref())]);
   }
 
-  function processVersion(versionId: string): Promise<Outcome> {
-    const p = run(versionId);
+  function processVersion(versionId: string, attemptHint?: number): Promise<Outcome> {
+    const p = run(versionId, attemptHint);
     pending.add(p);
     void p.finally(() => pending.delete(p));
     return p;
   }
 
-  async function run(versionId: string): Promise<Outcome> {
-    if (closing) return 'skipped';
+  async function run(versionId: string, attemptHint?: number): Promise<Outcome> {
+    // Before the claim only the version and the attempt the job was queued for are known.
+    const received = log.child({ versionId, ...(attemptHint === undefined ? {} : { attempt: attemptHint }) });
+    received.info('job received');
+    if (closing) {
+      received.info({ reason: 'worker_stopping' }, 'claim refused');
+      return 'skipped';
+    }
     let claimed;
     try {
       claimed = await claimVersion(prisma, versionId, timings.leaseSeconds, {
@@ -105,10 +114,23 @@ export function createProcessor(deps: ProcessorDeps) {
         promptVersion: PROMPT_VERSION,
       });
     } catch (err) {
-      log('error', 'claim failed', { versionId, ...errorFields(err) });
+      received.error({ err: err }, 'claim failed');
       return 'error';
     }
-    if (!claimed) return 'skipped';
+    if (!claimed) {
+      received.info({ reason: 'not_queued_or_out_of_attempts' }, 'claim refused');
+      return 'skipped';
+    }
+    const jobLog = log.child({
+      documentId: claimed.documentId,
+      versionId: claimed.id,
+      attempt: claimed.attempt,
+      runId: claimed.runId,
+    });
+    jobLog.info(
+      { fromStatus: 'queued', toStatus: 'extracting', leaseExpiresAt: claimed.leaseExpiresAt.toISOString() },
+      'status changed',
+    );
 
     const job: Job = {
       ref: { versionId: claimed.id, attempt: claimed.attempt },
@@ -117,6 +139,7 @@ export function createProcessor(deps: ProcessorDeps) {
       fileName: claimed.fileName,
       parsedText: claimed.parsedText,
       attemptLimit: claimed.attemptLimit,
+      log: jobLog,
       controller: new AbortController(),
       reason: null,
       stopHeartbeat: () => {},
@@ -128,9 +151,9 @@ export function createProcessor(deps: ProcessorDeps) {
       attempt: job.ref.attempt,
       leaseSeconds: timings.leaseSeconds,
       intervalMs: timings.heartbeatMs,
-      log,
+      log: jobLog,
       onLost: () => {
-        log('warn', 'lease lost, aborting', { ...job.ref });
+        jobLog.warn({ code: 'lease_expired' }, 'lease lost, aborting');
         abort(job, 'lease_lost');
       },
     });
@@ -140,12 +163,11 @@ export function createProcessor(deps: ProcessorDeps) {
     try {
       return await attempt(job);
     } catch (err) {
-      log('error', 'unexpected error while processing', { ...job.ref, ...errorFields(err) });
       try {
-        return await recordTransient(job, 'internal_error', ERROR_MESSAGES.internal_error, null);
+        return await recordTransient(job, 'internal_error', ERROR_MESSAGES.internal_error, null, err);
       } catch (writeErr) {
         // The database is unreachable: the lease will expire and the sweep takes over.
-        log('error', 'could not record the error', { ...job.ref, ...errorFields(writeErr) });
+        jobLog.error({ err, writeErr: serializeError(writeErr) }, 'could not record the error');
         return 'error';
       }
     } finally {
@@ -175,8 +197,8 @@ export function createProcessor(deps: ProcessorDeps) {
       const parsed = await safeParsePdf(row.fileBytes);
       if (job.reason) return afterAbort(job, null);
       if (!parsed.ok || parsed.data.text.trim() === '') {
-        log('warn', 'parse failed', { ...job.ref, detail: parsed.ok ? 'empty text' : parsed.error.message });
-        return recordFailure(job, 'parse_failed', ERROR_MESSAGES.parse_failed, null);
+        const cause = new CodedError('parse_failed', parsed.ok ? 'the PDF has no text' : parsed.error.message);
+        return recordFailure(job, 'parse_failed', ERROR_MESSAGES.parse_failed, null, undefined, cause);
       }
       const stored = await writeParseResult(prisma, job.ref, parsed.data);
       if (!stored) return abandoned(job, 'parse write fenced out');
@@ -186,27 +208,54 @@ export function createProcessor(deps: ProcessorDeps) {
 
     const { system, user } = buildPrompt({ type: doc.type, text });
     const { schema, schemaName } = buildOutputSchema(doc.type);
-    const raced = await raceAbort(
-      extractor.extract({
-        label: job.fileName.replace(/\.pdf$/i, ''),
-        text,
-        system,
-        user,
-        schema,
-        schemaName,
-        signal: job.controller.signal,
-      }),
-      job.controller.signal,
-    );
+    const startedAt = performance.now();
+    const logCall = (outcome: string, call: ExtractionResult['call'] | null): void => {
+      const usage = call?.usage ?? null;
+      job.log.info(
+        {
+          provider: extractor.provider,
+          model: extractor.model,
+          promptVersion: PROMPT_VERSION,
+          durationMs: Math.round(performance.now() - startedAt),
+          inputTokens: usage?.inputTokens ?? null,
+          outputTokens: usage?.outputTokens ?? null,
+          outcome,
+        },
+        'llm call',
+      );
+    };
+    let raced: ExtractionResult | typeof ABORTED;
+    try {
+      raced = await raceAbort(
+        extractor.extract({
+          label: job.fileName.replace(/\.pdf$/i, ''),
+          text,
+          system,
+          user,
+          schema,
+          schemaName,
+          signal: job.controller.signal,
+        }),
+        job.controller.signal,
+      );
+    } catch (err) {
+      logCall('exception', null);
+      throw err;
+    }
     const result: ExtractionResult | null = raced === ABORTED ? null : raced;
+    logCall(result === null ? 'aborted' : result.ok ? 'ok' : result.error.code, result?.call ?? null);
     if (job.reason) return afterAbort(job, result?.call ?? null);
     if (!result) throw new Error('extraction aborted without a reason');
 
     if (!result.ok) {
       const { error, call } = result;
-      if (error.kind === 'transient') return recordTransient(job, error.code, error.message, call);
-      if (error.kind === 'not_configured') return recordFailure(job, 'llm_not_configured', error.message, call);
-      return recordFailure(job, error.code, error.message, call);
+      // Not the provider's own error object: only its code, message (already free of the key) and HTTP status.
+      const cause = new CodedError(error.code, error.message, error.status);
+      if (error.kind === 'transient') return recordTransient(job, error.code, error.message, call, cause);
+      if (error.kind === 'not_configured') {
+        return recordFailure(job, 'llm_not_configured', error.message, call, undefined, cause);
+      }
+      return recordFailure(job, error.code, error.message, call, undefined, cause);
     }
 
     const committed = await commitExtraction(prisma, {
@@ -220,6 +269,14 @@ export function createProcessor(deps: ProcessorDeps) {
       call: result.call,
     });
     if (committed.kind === 'stale') return abandoned(job, 'commit fenced out');
+    // Rejected evidence: field, reason and the quote's length only, never the quote, the value or the text.
+    for (const r of committed.rejected) {
+      job.log.info(
+        { field: r.field, gapReasonCode: r.gapReasonCode, quoteLength: r.quoteLength },
+        'evidence rejected',
+      );
+    }
+    job.log.info({ fromStatus: 'extracting', toStatus: 'extracted', ...committed.counts }, 'status changed');
     return 'extracted';
   }
 
@@ -230,6 +287,7 @@ export function createProcessor(deps: ProcessorDeps) {
         const ok = await releaseVersion(prisma, job.ref, 'worker_shutdown', ERROR_MESSAGES.worker_shutdown, call);
         if (!ok) return abandoned(job, 'release fenced out');
         await enqueue(job.ref.versionId, job.ref.attempt);
+        job.log.info({ fromStatus: 'extracting', toStatus: 'queued', code: 'worker_shutdown' }, 'status changed');
         return 'released';
       }
       case 'deadline':
@@ -241,18 +299,34 @@ export function createProcessor(deps: ProcessorDeps) {
   }
 
   async function abandoned(job: Job, why: string): Promise<Outcome> {
-    log('warn', 'attempt abandoned, nothing more written to the version', { ...job.ref, why });
     // A superseded version is never claimed again, so nobody else will close this
     // attempt's run row. Close it here (only that row, only if still open). A lost
     // lease is left alone: the sweep owns the row. A simulated crash writes nothing.
+    let superseded = false;
     if (job.reason !== 'crashed') {
       try {
-        await closeSupersededRun(prisma, job.ref);
+        superseded = await closeSupersededRun(prisma, job.ref);
       } catch (err) {
-        log('warn', 'could not close the run row of a superseded version', { ...job.ref, ...errorFields(err) });
+        job.log.warn({ err: err }, 'could not close the run row of a superseded version');
       }
     }
+    job.log.warn(
+      { why, abortReason: job.reason, superseded, ...(superseded ? { fromStatus: 'superseded' } : {}) },
+      'attempt abandoned, nothing more written to the version',
+    );
     return 'abandoned';
+  }
+
+  /** The coded error behind a failure or retry, with its stack. `cause` is the real error when there is one. */
+  function logCodedError(
+    job: Job,
+    level: 'warn' | 'error',
+    code: string,
+    message: string,
+    cause: Error | undefined,
+    extra: Record<string, unknown> = {},
+  ): void {
+    job.log[level]({ code, ...extra, err: cause ?? new CodedError(code, message) }, 'extraction error');
   }
 
   async function recordFailure(
@@ -261,9 +335,13 @@ export function createProcessor(deps: ProcessorDeps) {
     message: string,
     call: CallRecord | null,
     runError?: { code: string; message: string },
+    cause?: Error,
   ): Promise<Outcome> {
+    logCodedError(job, 'error', code, message, cause, runError ? { causeCode: runError.code } : {});
     const ok = await failVersion(prisma, job.ref, code, message, call, runError);
-    return ok ? 'failed' : abandoned(job, 'fail fenced out');
+    if (!ok) return abandoned(job, 'fail fenced out');
+    job.log.info({ fromStatus: 'extracting', toStatus: 'failed', code }, 'status changed');
+    return 'failed';
   }
 
   /** Transient error: queue again while attempts remain, otherwise fail with attempts_exhausted. */
@@ -272,14 +350,19 @@ export function createProcessor(deps: ProcessorDeps) {
     code: ErrorCode,
     message: string,
     call: CallRecord | null,
+    cause?: unknown,
   ): Promise<Outcome> {
+    const error = cause instanceof Error ? cause : cause === undefined ? undefined : new Error(String(cause));
     if (job.ref.attempt >= job.attemptLimit) {
       const exhausted = `Extraction failed after ${job.ref.attempt} attempts. Last error (${code}): ${message}`;
-      return recordFailure(job, 'attempts_exhausted', exhausted, call, { code, message });
+      return recordFailure(job, 'attempts_exhausted', exhausted, call, { code, message }, error);
     }
+    const retryDelayMs = timings.retryDelayMs(job.ref.attempt);
+    logCodedError(job, code === 'internal_error' ? 'error' : 'warn', code, message, error, { retryDelayMs });
     const ok = await releaseVersion(prisma, job.ref, code, message, call);
     if (!ok) return abandoned(job, 'release fenced out');
-    await enqueue(job.ref.versionId, job.ref.attempt, timings.retryDelayMs(job.ref.attempt));
+    await enqueue(job.ref.versionId, job.ref.attempt, retryDelayMs);
+    job.log.info({ fromStatus: 'extracting', toStatus: 'queued', code, retryDelayMs }, 'status changed');
     return 'requeued';
   }
 

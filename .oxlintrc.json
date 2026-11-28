@@ -1,15 +1,44 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "vitest"
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
   },
   "rules": {
-    "no-console": "off",
+    "no-console": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "warn",
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ]
   },
-  "ignorePatterns": ["dist/**", "generated/**", "node_modules/**", "coverage/**"]
+  "ignorePatterns": [
+    "dist/**",
+    "generated/**",
+    "node_modules/**",
+    "coverage/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "scripts/**",
+        "apps/web/**",
+        "**/scripts/**"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

@@ -1,9 +1,33 @@
 import { err } from '@lomi/core';
 import type { ErrorCode, Result } from '@lomi/core';
 import { Prisma } from '@lomi/db';
-import { Logger } from '@nestjs/common';
 
-const logger = new Logger('Database');
+// The exception behind a failed Result, kept off the Result itself so it never reaches the
+// client. respond() (or the sweep) logs it once, with the code, when the Result is used.
+const causes = new WeakMap<object, unknown>();
+
+export function causeOf(error: object): unknown {
+  return causes.get(error);
+}
+
+function fail(code: ErrorCode, cause: unknown): Result<never> {
+  const result = err(code);
+  if (!result.ok) causes.set(result.error, sanitise(cause));
+  return result;
+}
+
+/**
+ * Prisma messages can embed the failed call's arguments (file bytes included), so only the
+ * last line (the actual database message) is kept for Prisma errors.
+ */
+function sanitise(cause: unknown): unknown {
+  if (!(cause instanceof Error) || !cause.name.startsWith('PrismaClient')) return cause;
+  const safe = new Error(cause.message.trim().split('\n').pop()?.trim() ?? cause.name);
+  safe.name = cause.name;
+  const code = (cause as { code?: unknown; errorCode?: unknown }).code ?? (cause as { errorCode?: unknown }).errorCode;
+  if (typeof code === 'string') Object.assign(safe, { code });
+  return safe;
+}
 
 const CONNECTION_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2028']);
 const CONNECTION_MESSAGE =
@@ -20,18 +44,16 @@ export interface PrismaErrorContext {
 
 /**
  * Maps anything caught around a Prisma call to a failed Result. Unrecognised
- * errors are logged in full and answered with internal_error, so nothing raw
+ * errors keep their exception (see causeOf) and are answered with internal_error, so nothing raw
  * reaches the client.
  */
 export function mapPrismaError(e: unknown, context: PrismaErrorContext = {}): Result<never> {
   if (e instanceof Prisma.PrismaClientInitializationError) {
-    logger.warn(`database unavailable: ${e.errorCode ?? ''} ${firstLine(e.message)}`);
-    return err('database_unavailable');
+    return fail('database_unavailable', e);
   }
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
     if (CONNECTION_CODES.has(e.code)) {
-      logger.warn(`database unavailable: ${e.code} ${firstLine(e.message)}`);
-      return err('database_unavailable');
+      return fail('database_unavailable', e);
     }
     if (e.code === 'P2002' || e.code === 'P2025' || e.code === 'P2003') {
       const mapped = context[e.code];
@@ -39,13 +61,7 @@ export function mapPrismaError(e: unknown, context: PrismaErrorContext = {}): Re
     }
   }
   if (e instanceof Error && CONNECTION_MESSAGE.test(e.message)) {
-    logger.warn(`database unavailable: ${firstLine(e.message)}`);
-    return err('database_unavailable');
+    return fail('database_unavailable', e);
   }
-  logger.error('unexpected database error', e instanceof Error ? e.stack : String(e));
-  return err('internal_error');
-}
-
-function firstLine(s: string): string {
-  return s.trim().split('\n').pop()?.trim() ?? s;
+  return fail('internal_error', e);
 }

@@ -8,6 +8,7 @@ import {
   redact,
   refusalError,
   timeoutError,
+  toUsage,
   truncatedError,
   validateOutput,
   withTimeout,
@@ -42,6 +43,7 @@ interface GeminiResponse {
     content?: { parts?: Array<{ text?: string; thought?: boolean }> };
   }>;
   promptFeedback?: { blockReason?: string; blockReasonMessage?: string };
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
 }
 
 function jsonSafe(value: unknown): unknown {
@@ -99,6 +101,7 @@ export function createGoogleExtractor(opts: GoogleExtractorOptions): LlmExtracto
         call.rawResponse = raw;
 
         const r = (response ?? {}) as GeminiResponse;
+        call.usage = toUsage(r.usageMetadata?.promptTokenCount, r.usageMetadata?.candidatesTokenCount);
         const block = r.promptFeedback?.blockReason;
         if (block) return fail(refusalError(`The prompt was blocked (${block}).`));
         const candidate = r.candidates?.[0];

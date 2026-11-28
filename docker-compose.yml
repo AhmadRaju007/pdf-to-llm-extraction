@@ -50,6 +50,7 @@ services:
       DATABASE_URL: postgresql://lomi:lomi@postgres:5432/lomi
       REDIS_URL: redis://redis:6379
       WEB_ORIGIN: http://localhost:${WEB_PORT:-5173}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "${API_PORT:-3001}:3001"
     depends_on:
@@ -78,6 +79,7 @@ services:
       LLM_FAKE_DELAY_MS: ${LLM_FAKE_DELAY_MS:-}
       LLM_FAKE_MODE: ${LLM_FAKE_MODE:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       migrate:
         condition: service_completed_successfully

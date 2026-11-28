@@ -36,7 +36,7 @@ function expectError(res: { status: number; body: Record<string, unknown> }, sta
   expect(res.body.data).toBeNull();
   expect(res.body.code).toBe(code);
   expect(typeof res.body.message).toBe('string');
-  expect(Object.keys(res.body).toSorted()).toEqual(['code', 'data', 'message', 'success']);
+  expect(Object.keys(res.body).toSorted()).toEqual(['code', 'data', 'message', 'requestId', 'success']);
 }
 
 describe('validation_failed (400)', () => {

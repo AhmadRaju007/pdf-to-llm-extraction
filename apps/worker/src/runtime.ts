@@ -3,7 +3,8 @@ import type { ExtractionJobData } from '@lomi/core';
 import type { PrismaClient } from '@lomi/db';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
-import { DEFAULT_TIMINGS, consoleLogger, errorFields } from './config.js';
+import { createLogger } from '@lomi/logger';
+import { DEFAULT_TIMINGS } from './config.js';
 import type { Logger, WorkerTimings } from './config.js';
 import type { LlmError, LlmExtractor } from './llm.js';
 import { createProcessor } from './processor.js';
@@ -26,7 +27,7 @@ export interface WorkerRuntime {
   /** Graceful: stop taking jobs, release running versions back to queued, disconnect. */
   stop(): Promise<void>;
   /** Claim and process one version now, without going through the queue. */
-  processVersion(versionId: string): Promise<Outcome>;
+  processVersion(versionId: string, attempt?: number): Promise<Outcome>;
   reconcileOnce(): Promise<void>;
   /** Test hook that simulates a dead process: no heartbeats, no writes, no release. */
   crash(): Promise<void>;
@@ -37,7 +38,7 @@ const STOP_WAIT_MS = 10_000;
 
 export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   const { prisma } = opts;
-  const log = opts.log ?? consoleLogger;
+  const log = opts.log ?? createLogger({ name: 'worker', env: process.env });
   const timings: WorkerTimings = {
     leaseSeconds: opts.leaseSeconds ?? DEFAULT_TIMINGS.leaseSeconds,
     heartbeatMs: opts.heartbeatMs ?? DEFAULT_TIMINGS.heartbeatMs,
@@ -51,7 +52,7 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   // BullMQ workers need maxRetriesPerRequest null on their connection.
   const workerConnection = new Redis(opts.redisUrl, { maxRetriesPerRequest: null });
   const queueConnection = new Redis(opts.redisUrl);
-  for (const c of [workerConnection, queueConnection]) c.on('error', (err) => log('warn', 'redis error', errorFields(err)));
+  for (const c of [workerConnection, queueConnection]) c.on('error', (err) => log.warn({ err: err }, 'redis error'));
   const queue = new Queue<ExtractionJobData>(EXTRACTION_QUEUE, {
     connection: queueConnection,
     ...(prefix ? { prefix } : {}),
@@ -74,7 +75,7 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
         },
       );
     } catch (err) {
-      log('warn', 'enqueue failed', { versionId, attempt, ...errorFields(err) });
+      log.warn({ versionId, attempt, err: err }, 'enqueue failed');
     }
   }
 
@@ -99,16 +100,24 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
     worker = new Worker<ExtractionJobData>(
       EXTRACTION_QUEUE,
       async (job) => {
-        await processor.processVersion(job.data.versionId);
+        await processor.processVersion(job.data.versionId, job.data.attempt);
       },
       { connection: workerConnection, concurrency, ...(prefix ? { prefix } : {}) },
     );
-    worker.on('error', (err) => log('warn', 'worker error', errorFields(err)));
+    worker.on('error', (err) => log.warn({ err: err }, 'worker error'));
 
     if (opts.extractor) await reconciler.requeueUnconfigured();
     await reconciler.safeReconcile();
     scheduleTick();
-    log('info', 'worker started', { concurrency, configured: opts.extractor !== undefined });
+    log.info(
+      {
+        concurrency,
+        provider: opts.extractor?.provider ?? null,
+        model: opts.extractor?.model ?? null,
+        configured: opts.extractor !== undefined,
+      },
+      'worker started',
+    );
   }
 
   async function disconnect(): Promise<void> {
@@ -144,7 +153,7 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
     start,
     stop,
     crash,
-    processVersion: (versionId) => processor.processVersion(versionId),
+    processVersion: (versionId, attempt) => processor.processVersion(versionId, attempt),
     reconcileOnce: () => reconciler.reconcileOnce(),
   };
 }

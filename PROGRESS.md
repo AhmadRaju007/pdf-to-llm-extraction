@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 49 / 49 slices done (100%)
-- **Step in progress:** none, all 7 steps done
-- **Last update:** 2026-11-28 15:19 UTC
+- **Overall:** 55 / 55 slices done (100%)
+- **Step in progress:** none, all 8 steps done
+- **Last update:** 2026-11-28 16:52 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -91,3 +91,14 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 7.1 README | implementer | done | drafted by implementer from code, numbers filled from docs/*-results.md, reviewed by opus |
 | 7.2 GitHub Actions CI | implementer | done | actionlint exit 0; GitHub run 46154676361 on commit 340c843 green (lint, typecheck, test, build) |
 | 7.3 final push + CI green | opus | done | GitHub Actions run 46159040131 on 5369939: lint, typecheck, test, build all success |
+
+## Step 8: structured logging
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 8.1 packages/logger: pino, LOG_LEVEL, redact paths (TDD) | opus | done | `turbo run test --filter=@lomi/logger` 19 tests: API key, file bytes, parsed text, prompt/request, raw response (camel + snake case, top level and one level down), auth headers, Error props with stack kept, child bindings, LOG_LEVEL default/valid/invalid; nested-path mutation makes the Error test fail |
+| 8.2 lint `no-console: error` (scripts/, web exempt), LOG_LEVEL in compose and .env.example | opus | done | `oxlint` flags console in apps/api, passes scripts/ |
+| 8.3 api: pino via Nest adapter, request id on every line, response header and error body; access line; status changes, sweep, enqueue failure, coded errors | implementer | done | `turbo run test --filter=@lomi/api` 65 tests incl. `logging.test.ts` (header = error body requestId, every line of a request carries it, no file bytes or parsed text in captured output) and `log-units.test.ts` |
+| 8.4 worker + extraction + seed: job child logger (documentId, versionId, attempt, runId); status changes, sweep, enqueue failure, rejected evidence, LLM call with tokens, coded errors with stack | implementer | done | `turbo run test --filter=@lomi/worker` 20 tests incl. `logging.test.ts` (ids on every job line, invented quote not in output, transient error with stack); adapter tests assert token usage for all four providers |
+| 8.5 /code-review and /security-review of the diff | opus | done | code review: 3 important (supersede race, cause dropped without request context, raw `err` objects) + 3 nits, all fixed. Security review: no finding at confidence >= 8; the Redis AUTH `command.args` candidate (7) closed by an allow-list `err` serializer in `@lomi/logger` (2 new tests). `turbo run lint typecheck test build` 32/32, 466 tests |
+| 8.6 /run: kill the worker mid-extraction, one versionId's lines from upload to extracted | opus | done | real provider: SIGKILL while `extracting`, API sweep requeued at 32 s, extracted on attempt 2 after `docker compose start worker`; 9 lines in `docs/verification/logging-demo/version-lines.jsonl`; full api+worker+migrate logs contain no key, PDF bytes, document text or headers, 0 non-JSON lines |

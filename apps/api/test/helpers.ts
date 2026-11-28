@@ -5,11 +5,14 @@ import type { PrismaClient } from '@lomi/db';
 import { createTestDatabase } from '@lomi/db/testing';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { createLogger } from '@lomi/logger';
+import { Writable } from 'node:stream';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import supertest from 'supertest';
 import { configureApp } from '../src/app.js';
 import { AppModule } from '../src/app.module.js';
+import { ROOT_LOGGER } from '../src/logging/app-logger.js';
 
 export const REDIS_URL = process.env.TEST_REDIS_URL ?? 'redis://localhost:63799';
 export const BULLMQ_PREFIX = 'lomi-test-api';
@@ -24,6 +27,8 @@ export interface MakeAppOptions {
   databaseUrl: string;
   redisUrl?: string;
   env?: Record<string, string>;
+  /** Where the API's log lines go; default discards them. */
+  logDestination?: Writable;
 }
 
 /**
@@ -45,8 +50,12 @@ export async function makeApp(opts: MakeAppOptions): Promise<TestApp> {
     process.env[k] = v;
   }
   try {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    const app = moduleRef.createNestApplication({ logger: ['error', 'warn'] });
+    const destination = opts.logDestination ?? new Writable({ write: (_c, _e, done) => done() });
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ROOT_LOGGER)
+      .useValue(createLogger({ name: 'api', env: process.env, destination }))
+      .compile();
+    const app = moduleRef.createNestApplication({ bufferLogs: true });
     configureApp(app);
     await app.init();
     return {
@@ -183,4 +192,25 @@ export async function setExtracting(prisma: PrismaClient, versionId: string, att
     data: { status: 'extracting', attempt, leaseExpiresAt: new Date(Date.now() + 60_000) },
   });
   if (expired) await expireLease(prisma, versionId);
+}
+
+/** Collects every log line the API writes. */
+export function captureLogs(): { destination: Writable; raw(): string; lines(): Record<string, unknown>[] } {
+  const chunks: string[] = [];
+  const destination = new Writable({
+    write(chunk, _enc, done) {
+      chunks.push(String(chunk));
+      done();
+    },
+  });
+  const raw = (): string => chunks.join('');
+  return {
+    destination,
+    raw,
+    lines: () =>
+      raw()
+        .split('\n')
+        .filter((l) => l !== '')
+        .map((l) => JSON.parse(l) as Record<string, unknown>),
+  };
 }

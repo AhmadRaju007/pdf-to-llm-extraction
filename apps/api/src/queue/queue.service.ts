@@ -1,11 +1,12 @@
 import { EXTRACTION_JOB_OPTIONS, EXTRACTION_QUEUE, extractionJobId } from '@lomi/core';
 import type { ExtractionJobData } from '@lomi/core';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { CONFIG } from '../common/config.js';
 import type { AppConfig } from '../common/config.js';
+import { AppLogger } from '../logging/app-logger.js';
 
 const ENQUEUE_TIMEOUT_MS = 2_000;
 const PING_TIMEOUT_MS = 500;
@@ -19,12 +20,14 @@ const ERROR_LOG_EVERY_MS = 30_000;
  */
 @Injectable()
 export class QueueService implements OnModuleDestroy {
-  private readonly logger = new Logger('Queue');
   private readonly connection: Redis;
   private readonly queue: Queue<ExtractionJobData>;
   private lastErrorLog = 0;
 
-  constructor(@Inject(CONFIG) config: AppConfig) {
+  constructor(
+    @Inject(CONFIG) config: AppConfig,
+    @Inject(AppLogger) private readonly logs: AppLogger,
+  ) {
     this.connection = new Redis(config.redisUrl, {
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
@@ -47,7 +50,7 @@ export class QueueService implements OnModuleDestroy {
     const deadline = Date.now() + ENQUEUE_TIMEOUT_MS;
     try {
       if (!(await this.whenReady(deadline - Date.now()))) {
-        this.logger.warn(`redis not ready, job for version ${versionId} attempt ${attempt} not queued`);
+        this.logs.current.warn({ versionId, attempt, reason: 'redis not ready' }, 'enqueue failed');
         return false;
       }
       await withTimeout(
@@ -59,9 +62,7 @@ export class QueueService implements OnModuleDestroy {
       );
       return true;
     } catch (e) {
-      this.logger.warn(
-        `could not queue version ${versionId} attempt ${attempt}: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      this.logs.current.warn({ versionId, attempt, err: e }, 'enqueue failed');
       return false;
     }
   }
@@ -105,7 +106,7 @@ export class QueueService implements OnModuleDestroy {
     const now = Date.now();
     if (now - this.lastErrorLog < ERROR_LOG_EVERY_MS) return;
     this.lastErrorLog = now;
-    this.logger.warn(`redis error: ${e.message}`);
+    this.logs.root.warn({ err: e }, 'redis error');
   }
 }
 

@@ -18,6 +18,7 @@ import type {
 } from '@lomi/core';
 import { Inject, Injectable } from '@nestjs/common';
 import { mapPrismaError } from '../common/prisma-error.js';
+import { AppLogger } from '../logging/app-logger.js';
 import { PrismaService, TX_OPTIONS } from '../prisma/prisma.service.js';
 import { QueueService } from '../queue/queue.service.js';
 import { sortByRegistry, toValueView, valueInclude } from './views.js';
@@ -52,7 +53,12 @@ export class DocumentsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(QueueService) private readonly queue: QueueService,
+    @Inject(AppLogger) private readonly logs: AppLogger,
   ) {}
+
+  private statusChanged(fields: Record<string, unknown>): void {
+    this.logs.current.info(fields, 'status changed');
+  }
 
   async create(file: UploadedFile | undefined, body: unknown): Promise<Result<UploadAccepted>> {
     const fields = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
@@ -80,6 +86,7 @@ export class DocumentsService {
         });
         return v.id;
       }, TX_OPTIONS);
+      this.statusChanged({ versionId, documentId, version: 1, fromStatus: null, toStatus: 'queued' });
       void this.queue.enqueue(versionId, 0);
       return ok({ documentId, versionId, version: 1, status: 'queued' });
     } catch (e) {
@@ -98,18 +105,44 @@ export class DocumentsService {
         const current = locked[0]?.current_version;
         if (current === undefined) return null;
         const next = current + 1;
-        await tx.documentVersion.updateMany({
-          where: { documentId, status: { in: ['queued', 'extracting'] } },
-          data: { status: 'superseded', leaseExpiresAt: null },
-        });
+        // The status guard is part of the write: failVersion, releaseVersion and the sweep do not
+        // lock the documents row, so a version may leave queued/extracting at any moment. Only rows
+        // this statement really moved are reported, with the status they had when it locked them.
+        const open = await tx.$queryRaw<{ id: string; version: number; status: string }[]>`
+          WITH open AS (
+            SELECT id, status FROM document_versions
+            WHERE document_id = ${documentId} AND status IN ('queued', 'extracting')
+            FOR UPDATE
+          )
+          UPDATE document_versions v
+          SET status = 'superseded', lease_expires_at = NULL, updated_at = now()
+          FROM open
+          WHERE v.id = open.id AND v.status IN ('queued', 'extracting')
+          RETURNING v.id, v.version, open.status::text AS status`;
         const v = await tx.documentVersion.create({
           data: versionData(documentId, next, pdf),
           select: { id: true },
         });
         await tx.document.update({ where: { id: documentId }, data: { currentVersion: next } });
-        return { versionId: v.id, version: next };
+        return { versionId: v.id, version: next, superseded: open };
       }, TX_OPTIONS);
       if (!created) return documentNotFound();
+      for (const o of created.superseded) {
+        this.statusChanged({
+          versionId: o.id,
+          documentId,
+          version: o.version,
+          fromStatus: o.status,
+          toStatus: 'superseded',
+        });
+      }
+      this.statusChanged({
+        versionId: created.versionId,
+        documentId,
+        version: created.version,
+        fromStatus: null,
+        toStatus: 'queued',
+      });
       void this.queue.enqueue(created.versionId, 0);
       return ok({ documentId, versionId: created.versionId, version: created.version, status: 'queued' });
     } catch (e) {
@@ -303,11 +336,27 @@ export class DocumentsService {
                 error_message = 'The worker lease expired before this attempt finished.'
             WHERE version_id = ${row.id}::uuid AND attempt = ${row.attempt} AND finished_at IS NULL`;
         }
-        return { kind: 'queued', versionId: row.id, version: currentVersion, attempt: row.attempt } as const;
+        return {
+          kind: 'queued',
+          versionId: row.id,
+          version: currentVersion,
+          attempt: row.attempt,
+          fromStatus: row.status,
+          attemptLimit: row.attempt + 3,
+        } as const;
       }, TX_OPTIONS);
 
       if (outcome.kind === 'no_document') return documentNotFound();
       if (outcome.kind === 'refused') return err('retry_not_allowed', retryRefusal(outcome.status));
+      this.statusChanged({
+        versionId: outcome.versionId,
+        documentId,
+        version: outcome.version,
+        fromStatus: outcome.fromStatus,
+        toStatus: 'queued',
+        attempt: outcome.attempt,
+        attemptLimit: outcome.attemptLimit,
+      });
       void this.queue.enqueue(outcome.versionId, outcome.attempt);
       return ok({ documentId, versionId: outcome.versionId, version: outcome.version, status: 'queued' });
     } catch (e) {

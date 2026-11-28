@@ -1,9 +1,10 @@
 import { createPrismaClient } from '@lomi/db';
 import type { PrismaClient } from '@lomi/db';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
 import { CONFIG } from '../common/config.js';
 import type { AppConfig } from '../common/config.js';
+import { AppLogger } from '../logging/app-logger.js';
 
 /** Interactive transactions wait for a pooled connection and for row locks; give bursts room. */
 export const TX_OPTIONS = { maxWait: 15_000, timeout: 20_000 } as const;
@@ -12,7 +13,10 @@ export const TX_OPTIONS = { maxWait: 15_000, timeout: 20_000 } as const;
 export class PrismaService implements OnModuleDestroy {
   readonly client: PrismaClient;
 
-  constructor(@Inject(CONFIG) config: AppConfig) {
+  constructor(
+    @Inject(CONFIG) config: AppConfig,
+    @Inject(AppLogger) private readonly logs: AppLogger,
+  ) {
     this.client = createPrismaClient(config.databaseUrl);
   }
 
@@ -20,7 +24,7 @@ export class PrismaService implements OnModuleDestroy {
     try {
       await this.client.$disconnect();
     } catch (e) {
-      new Logger('Prisma').warn(`disconnect failed: ${e instanceof Error ? e.message : String(e)}`);
+      this.logs.current.warn({ err: e }, 'database disconnect failed');
     }
   }
 }

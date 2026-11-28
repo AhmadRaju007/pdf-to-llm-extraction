@@ -29,7 +29,7 @@ describe('fencing', () => {
     // The lease expires and the sweep queues the version again.
     await h.prisma.$executeRaw`UPDATE document_versions SET lease_expires_at = now() - interval '1 second' WHERE id = ${id}::uuid`;
     const swept = await sweepExpiredLeases(h.prisma);
-    expect(swept).toEqual([{ id, attempt: 1, status: 'queued' }]);
+    expect(swept).toEqual([{ id, documentId: expect.any(String), attempt: 1, status: 'queued' }]);
 
     // Worker B claims attempt 2 and is still working.
     const gateB = deferred();

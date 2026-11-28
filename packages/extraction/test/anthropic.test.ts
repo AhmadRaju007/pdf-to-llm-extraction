@@ -50,6 +50,19 @@ const apiErr = (status: number, msg = 'boom') =>
   APIError.generate(status, { type: 'error', error: { type: 'x', message: msg } }, msg, new Headers());
 
 describe('anthropic extractor', () => {
+  it('reports the token usage of the response', async () => {
+    const { client } = stub(async () => message({ usage: { input_tokens: 123, output_tokens: 45 } }));
+    const res = await make(client).extract(request());
+    expect(res.ok).toBe(true);
+    expect(res.call.usage).toEqual({ inputTokens: 123, outputTokens: 45 });
+  });
+
+  it('usage is null when the response carries none', async () => {
+    const { client } = stub(async () => message());
+    const res = await make(client).extract(request());
+    expect(res.call.usage).toBeNull();
+  });
+
   it('sends the exact request body', async () => {
     const { client, calls } = stub(async () => message());
     const r = request();

@@ -17,6 +17,8 @@ export const errorEnvelope = z.object({
   data: z.null(),
   message: z.string(),
   code: z.enum(ERROR_CODES),
+  /** Same value as the x-request-id response header; quote it when reporting a problem. */
+  requestId: z.string().optional(),
 });
 export type ErrorEnvelope = z.infer<typeof errorEnvelope>;
 

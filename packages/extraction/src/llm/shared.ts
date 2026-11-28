@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { LlmError, ModelOutput } from './types.js';
+import type { LlmError, LlmUsage, ModelOutput } from './types.js';
 
 /** Shared by every adapter: the 60s LLM timeout. */
 export const LLM_TIMEOUT_MS = 60_000;
@@ -86,4 +86,9 @@ export function validateOutput(
 export function redact(message: string, apiKey: string | undefined): string {
   if (!apiKey || apiKey.length < 8) return message;
   return message.split(apiKey).join('[redacted]');
+}
+
+/** Token usage from a provider's counts, or null when either is missing. */
+export function toUsage(inputTokens: unknown, outputTokens: unknown): LlmUsage | null {
+  return typeof inputTokens === 'number' && typeof outputTokens === 'number' ? { inputTokens, outputTokens } : null;
 }

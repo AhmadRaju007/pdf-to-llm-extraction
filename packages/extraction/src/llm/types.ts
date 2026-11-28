@@ -52,6 +52,12 @@ export interface ExtractionRequest {
   signal: AbortSignal;
 }
 
+/** Token counts the provider reported for one call. Only ever logged, never stored. */
+export interface LlmUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
 /** What gets stored in extraction_runs for every attempt, failed ones too. */
 export interface ExtractionCallRecord {
   provider: LlmProviderName;
@@ -60,6 +66,8 @@ export interface ExtractionCallRecord {
   request: unknown;
   /** The raw response body, or null when no response arrived. */
   rawResponse: unknown;
+  /** Tokens the provider reported; null or absent when no response arrived or it carried no usage. */
+  usage?: LlmUsage | null;
 }
 
 export type ExtractionResult =

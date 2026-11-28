@@ -1,5 +1,4 @@
 import type { PrismaClient } from '@lomi/db';
-import { errorFields } from './config.js';
 import type { Logger } from './config.js';
 
 export interface HeartbeatOptions {
@@ -8,6 +7,7 @@ export interface HeartbeatOptions {
   attempt: number;
   leaseSeconds: number;
   intervalMs: number;
+  /** The job's child logger: it already carries documentId, versionId, attempt and runId. */
   log: Logger;
   /** Called once when a heartbeat updates 0 rows: this worker no longer owns the version. */
   onLost: () => void;
@@ -37,7 +37,7 @@ export function startHeartbeat(opts: HeartbeatOptions): () => void {
       }
     } catch (err) {
       // A database hiccup is not a lost lease; the next tick tries again.
-      log('warn', 'heartbeat failed', { versionId, attempt, ...errorFields(err) });
+      log.warn({ err: err }, 'heartbeat failed');
     } finally {
       busy = false;
     }

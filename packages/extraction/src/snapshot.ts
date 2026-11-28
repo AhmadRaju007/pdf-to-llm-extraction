@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createLogger } from '@lomi/logger';
 import { parsePdf } from './parse.js';
 
 export const FIXTURE_LABELS = [
@@ -14,13 +15,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(here, '../../..');
 
 async function main(): Promise<void> {
+  const log = createLogger({ name: 'snapshot', env: process.env });
   const outDir = resolve(REPO_ROOT, 'packages/core/test/fixtures-text');
   await mkdir(outDir, { recursive: true });
   for (const label of FIXTURE_LABELS) {
     const bytes = new Uint8Array(await readFile(resolve(REPO_ROOT, `fixtures/documents/${label}.pdf`)));
     const { text } = await parsePdf(bytes);
     await writeFile(resolve(outDir, `${label}.txt`), text, 'utf8');
-    console.log(`wrote ${label}.txt (${text.length} chars)`);
+    log.info({ label, chars: text.length }, 'snapshot written');
   }
 }
 

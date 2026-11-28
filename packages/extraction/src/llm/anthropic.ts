@@ -8,11 +8,12 @@ import {
   redact,
   refusalError,
   timeoutError,
+  toUsage,
   truncatedError,
   validateOutput,
   withTimeout,
 } from './shared.js';
-import type { ExtractionCallRecord, ExtractionRequest, ExtractionResult, LlmError, LlmExtractor } from './types.js';
+import type { ExtractionCallRecord, ExtractionRequest, ExtractionResult, LlmError, LlmExtractor, LlmUsage } from './types.js';
 
 export type AnthropicEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
@@ -20,6 +21,7 @@ interface ParsedMessageLike {
   stop_reason?: string | null;
   parsed_output?: unknown;
   content?: Array<{ type: string; text?: string }>;
+  usage?: { input_tokens?: number; output_tokens?: number } | null;
 }
 
 /** The slice of the SDK client we use. */
@@ -69,11 +71,13 @@ export function createAnthropicExtractor(opts: AnthropicExtractorOptions): LlmEx
       let captured: string | null = null;
       let request: unknown = null;
       let fallbackRaw: unknown = null;
+      let usage: LlmUsage | null = null;
       const record = (): ExtractionCallRecord => ({
         provider: 'anthropic',
         model: opts.model,
         request: redactJson(request, opts.apiKey),
         rawResponse: redactJson(captured === null ? fallbackRaw : parseJsonOrText(captured), opts.apiKey),
+        usage,
       });
       const fail = (error: LlmError): ExtractionResult => ({
         ok: false,
@@ -104,6 +108,7 @@ export function createAnthropicExtractor(opts: AnthropicExtractorOptions): LlmEx
         request = jsonSafe(body);
         const msg = await client.messages.parse(body, { signal });
         fallbackRaw = jsonSafe(msg);
+        usage = toUsage(msg.usage?.input_tokens, msg.usage?.output_tokens);
 
         if (msg.stop_reason === 'refusal') return fail(refusalError());
         if (msg.stop_reason === 'max_tokens') return fail(truncatedError());

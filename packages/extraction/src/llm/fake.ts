@@ -70,7 +70,7 @@ export function createFakeExtractor(opts: FakeOptions = {}): LlmExtractor {
     model,
     async extract(req: ExtractionRequest): Promise<ExtractionResult> {
       const request = { label: req.label, schemaName: req.schemaName, system: req.system, user: req.user };
-      const call = (rawResponse: unknown) => ({ provider: 'fake' as const, model, request, rawResponse });
+      const call = (rawResponse: unknown) => ({ provider: 'fake' as const, model, request, rawResponse, usage: null });
 
       if (delayMs > 0 && !(await wait(delayMs, req.signal))) {
         return { ok: false, error: abortedError(), call: call(null) };

@@ -6,10 +6,30 @@ import { createPrismaClient } from '@lomi/db';
 import type { PrismaClient } from '@lomi/db';
 import { createTestDatabase } from '@lomi/db/testing';
 import { Redis } from 'ioredis';
-import { silentLogger } from '../src/config.js';
+import { createLogger } from '@lomi/logger';
+import { Writable } from 'node:stream';
 import type { ExtractionRequest, ExtractionResult, LlmError, LlmExtractor } from '../src/llm.js';
 import { createWorkerRuntime } from '../src/runtime.js';
 import type { WorkerRuntime, WorkerRuntimeOptions } from '../src/runtime.js';
+
+// ---- logging ----
+
+export const silentLogger = createLogger({ name: 'worker', env: { LOG_LEVEL: 'silent' } });
+
+export type LogLine = Record<string, unknown> & { msg: string; level: string };
+
+/** A real logger writing into memory: `raw` is every line as written, `lines()` the parsed lines. */
+export function captureLogger() {
+  const raw: string[] = [];
+  const destination = new Writable({
+    write(chunk, _enc, done) {
+      raw.push(...String(chunk).split('\n').filter((l) => l !== ''));
+      done();
+    },
+  });
+  const log = createLogger({ name: 'worker', env: { LOG_LEVEL: 'debug' }, destination });
+  return { log, raw, lines: () => raw.map((l) => JSON.parse(l) as LogLine) };
+}
 
 // ---- fixtures ----
 

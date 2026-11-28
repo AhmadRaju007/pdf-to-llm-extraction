@@ -1,12 +1,13 @@
 import { ERROR_MESSAGES } from '@lomi/core';
 import type { ErrorCode } from '@lomi/core';
-import { Catch, HttpException, Inject, Logger } from '@nestjs/common';
+import { Catch, HttpException, Inject } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { CONFIG, describeBytes } from './config.js';
 import type { AppConfig } from './config.js';
 import { ErrorStats } from './error-stats.js';
 import { HTTP_STATUS, errorBody } from './http.js';
+import { AppLogger, logCodedError, requestLog } from '../logging/app-logger.js';
 import { requestIdOf } from './request-id.js';
 
 interface Known {
@@ -19,16 +20,15 @@ const JSON_MESSAGE = 'The request body is not valid JSON. Send a well-formed JSO
 /**
  * Last line of defence. Services never throw, so anything arriving here is a
  * framework error (bad JSON, upload limit, unknown route) or a bug. Known
- * framework errors map to their codes; everything else is logged with a
- * request id and answered with a generic internal_error.
+ * framework errors map to their codes; everything else is
+ * logged with its request id and answered with a generic internal_error.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger('ExceptionFilter');
-
   constructor(
     @Inject(ErrorStats) private readonly stats: ErrorStats,
     @Inject(CONFIG) private readonly config: AppConfig,
+    @Inject(AppLogger) private readonly logs: AppLogger,
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -37,21 +37,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = http.getRequest<Request>();
     if (res.headersSent) return;
 
+    const requestId = requestIdOf(req);
+    const log = requestLog() ?? this.logs.root.child({ requestId });
     const known = this.classify(exception);
     if (known) {
-      res.status(HTTP_STATUS[known.code]).json(errorBody(known.code, known.message));
+      const statusCode = HTTP_STATUS[known.code];
+      logCodedError(log, { code: known.code, statusCode, err: exception });
+      res.status(statusCode).json(errorBody(known.code, known.message, requestId));
       return;
     }
 
-    const requestId = requestIdOf(req);
     this.stats.internalErrors++;
-    this.logger.error(
-      `[${requestId}] ${req.method} ${req.originalUrl} failed: ${exception instanceof Error ? exception.message : String(exception)}`,
-      exception instanceof Error ? exception.stack : undefined,
-    );
+    logCodedError(log, { code: 'internal_error', statusCode: HTTP_STATUS.internal_error, err: exception });
     res
       .status(HTTP_STATUS.internal_error)
-      .json({ ...errorBody('internal_error', ERROR_MESSAGES.internal_error), requestId });
+      .json(errorBody('internal_error', ERROR_MESSAGES.internal_error, requestId));
   }
 
   private classify(e: unknown): Known | null {

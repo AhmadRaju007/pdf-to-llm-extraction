@@ -8,6 +8,7 @@ import {
   redact,
   refusalError,
   timeoutError,
+  toUsage,
   truncatedError,
   validateOutput,
   withTimeout,
@@ -121,6 +122,8 @@ export function createOpenAiExtractor(opts: OpenAiExtractorOptions): LlmExtracto
         const raw = jsonSafe(data);
         if (raw && typeof raw === 'object') delete (raw as Record<string, unknown>).output_text;
         call.rawResponse = raw;
+        const u = (data as { usage?: { input_tokens?: number; output_tokens?: number } | null } | null)?.usage;
+        call.usage = toUsage(u?.input_tokens, u?.output_tokens);
 
         const res = readResponse(data);
         if (res.refusal !== null) return fail(refusalError(redact(res.refusal, apiKey)));

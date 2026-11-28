@@ -113,6 +113,7 @@ describe('createGoogleExtractor', () => {
     expect(result.call.provider).toBe('google');
     expect(result.call.model).toBe('gemini-test');
     expect(result.call.rawResponse).toEqual(body);
+    expect(result.call.usage).toEqual({ inputTokens: 10, outputTokens: 5 });
 
     const sent = s.generateContent.mock.calls[0]![0];
     const request = result.call.request as { model: string; contents: string; config: Record<string, unknown> };

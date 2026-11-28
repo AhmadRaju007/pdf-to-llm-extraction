@@ -125,6 +125,7 @@ describe('createOpenAiExtractor', () => {
     expect(result.call.model).toBe('gpt-test');
     expect(result.call.request).toEqual(JSON.parse(JSON.stringify(s.create.mock.calls[0]![0])));
     expect(result.call.rawResponse).toEqual(rawBody);
+    expect(result.call.usage).toEqual({ inputTokens: 10, outputTokens: 5 });
     expect(JSON.stringify(result.call)).not.toContain(KEY);
   });
 

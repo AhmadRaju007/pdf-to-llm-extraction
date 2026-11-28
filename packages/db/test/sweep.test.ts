@@ -80,7 +80,7 @@ it("requeues an expired lease under the limit, fails one at the limit, leaves li
 it("a retried version gets a fresh budget through attempt_limit", async () => {
   const id = await version(1, { status: "extracting", attempt: 3, attemptLimit: 6, leaseSeconds: -1 });
   const swept = await sweepExpiredLeases(prisma);
-  expect(swept).toEqual([{ id, attempt: 3, status: "queued" }]);
+  expect(swept).toEqual([{ id, documentId: "doc-1", attempt: 3, status: "queued" }]);
 });
 
 it("two concurrent sweeps never double-process a row", async () => {

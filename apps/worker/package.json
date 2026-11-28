@@ -15,6 +15,7 @@
     "@lomi/core": "workspace:*",
     "@lomi/db": "workspace:*",
     "@lomi/extraction": "workspace:*",
+    "@lomi/logger": "workspace:*",
     "bullmq": "5.81.6",
     "ioredis": "5.11.1"
   },

@@ -14,7 +14,25 @@ export interface CommitInput {
   call: CallRecord;
 }
 
-export type CommitResult = { kind: 'committed'; valueCount: number } | { kind: 'stale' };
+/** A value that became a gap, described without any of its text: only the field, why, and the quote's length. */
+export interface RejectedEvidence {
+  field: string;
+  gapReasonCode: GapReasonCode;
+  quoteLength: number;
+}
+
+export interface CommitCounts {
+  values: number;
+  gaps: number;
+  /** Values that took a review over from the baseline version. */
+  carriedOver: number;
+  /** Found values still waiting for a review (not carried over). */
+  pending: number;
+}
+
+export type CommitResult =
+  | { kind: 'committed'; valueCount: number; counts: CommitCounts; rejected: RejectedEvidence[] }
+  | { kind: 'stale' };
 
 class StaleError extends Error {}
 
@@ -97,6 +115,10 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
   const baselineByField = new Map(baselineRows.map((r) => [r.field, r]));
 
   let valueCount = 0;
+  let gaps = 0;
+  let carriedOver = 0;
+  let pending = 0;
+  const rejected: RejectedEvidence[] = [];
   for (const draft of drafts) {
     const row = baselineByField.get(draft.field);
     const baseline: CarryOverBaseline | null = row
@@ -138,6 +160,16 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
     const newValueId = inserted[0]?.id;
     if (!newValueId) continue;
     valueCount++;
+    if (d.gapReasonCode !== null) {
+      gaps++;
+      rejected.push({
+        field: d.field,
+        gapReasonCode: d.gapReasonCode,
+        quoteLength: (d.rejectedEvidence ?? d.evidence ?? '').length,
+      });
+    } else {
+      pending++;
+    }
 
     if (decision.kind === 'unchanged' && decision.copyReviewFromId) {
       // Carry the baseline's latest review over as a new row pointing at the original.
@@ -146,6 +178,8 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
         SELECT ${newValueId}::uuid, decision, corrected_value, note, id
         FROM reviews WHERE id = ${decision.copyReviewFromId}::uuid
       `;
+      carriedOver++;
+      if (d.gapReasonCode === null) pending--;
     }
   }
 
@@ -158,7 +192,8 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
   `;
   if (done !== 1) throw new StaleError('version no longer owned by this attempt');
 
-  return { kind: 'committed', valueCount };
+  const counts = { values: valueCount, gaps, carriedOver, pending };
+  return { kind: 'committed', valueCount, counts, rejected };
 }
 
 const json = (value: unknown): string | null =>

@@ -2,12 +2,15 @@ import 'reflect-metadata';
 import { ERROR_MESSAGES } from '@lomi/core';
 import { Controller, Get } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
+import { createLogger } from '@lomi/logger';
 import { Test } from '@nestjs/testing';
+import { Writable } from 'node:stream';
 import supertest from 'supertest';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { configureApp } from '../src/app.js';
 import { CommonModule } from '../src/common/common.module.js';
 import { ErrorStats } from '../src/common/error-stats.js';
+import { ROOT_LOGGER } from '../src/logging/app-logger.js';
 
 @Controller('boom')
 class BoomController {
@@ -24,8 +27,11 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [CommonModule],
     controllers: [BoomController],
-  }).compile();
-  app = moduleRef.createNestApplication({ logger: false });
+  })
+    .overrideProvider(ROOT_LOGGER)
+    .useValue(createLogger({ name: 'api', env: {}, destination: new Writable({ write: (_c, _e, done) => done() }) }))
+    .compile();
+  app = moduleRef.createNestApplication({ bufferLogs: true });
   configureApp(app);
   await app.init();
   stats = app.get(ErrorStats);

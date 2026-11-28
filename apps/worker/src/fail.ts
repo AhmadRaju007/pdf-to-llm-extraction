@@ -125,9 +125,10 @@ export async function requeueNotConfigured(
 }
 
 /** Closes this attempt's open run row when its version was superseded mid-run. */
-export async function closeSupersededRun(prisma: PrismaClient, ref: AttemptRef): Promise<void> {
+/** Returns true when a run row was closed (the version really was superseded). */
+export async function closeSupersededRun(prisma: PrismaClient, ref: AttemptRef): Promise<boolean> {
   // Only the run of this exact attempt, only if still open, only if the version is superseded.
-  await prisma.$executeRaw`
+  const closed = await prisma.$executeRaw`
     UPDATE extraction_runs r
     SET finished_at = now(),
         duration_ms = (EXTRACT(EPOCH FROM (now() - r.started_at)) * 1000)::int,
@@ -137,4 +138,5 @@ export async function closeSupersededRun(prisma: PrismaClient, ref: AttemptRef):
     WHERE r.version_id = v.id AND v.id = ${ref.versionId}::uuid AND v.status = 'superseded'
       AND r.attempt = ${ref.attempt} AND r.finished_at IS NULL
   `;
+  return closed === 1;
 }

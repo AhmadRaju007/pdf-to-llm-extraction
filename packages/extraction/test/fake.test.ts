@@ -34,6 +34,7 @@ describe('fake extractor', () => {
     expect(res.output).toEqual(FAKE_OUTPUTS[label]);
     expect(r.schema.safeParse(res.output).success).toBe(true);
     expect(res.call.rawResponse).toEqual(res.output);
+    expect(res.call.usage).toBeNull();
     expect(res.call.request).toEqual({ label, schemaName: r.schemaName, system: r.system, user: r.user });
   });
 

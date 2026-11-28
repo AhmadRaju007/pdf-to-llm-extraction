@@ -1,5 +1,8 @@
 import type { ErrorCode, ErrorEnvelope, Result, SuccessEnvelope } from '@lomi/core';
 import type { Response } from 'express';
+import { currentLog, logCodedError } from '../logging/app-logger.js';
+import { causeOf } from './prisma-error.js';
+import { REQUEST_ID_HEADER } from './request-id.js';
 
 /**
  * The only place where error codes become HTTP statuses. `satisfies` makes the
@@ -36,8 +39,13 @@ export const HTTP_STATUS = {
   route_not_found: 404,
 } satisfies Record<ErrorCode, number>;
 
-export function errorBody(code: ErrorCode, message: string): ErrorEnvelope {
-  return { success: false, data: null, message, code };
+/** The wire error body; `requestId` is always set on real responses. */
+export type ErrorBody = ErrorEnvelope;
+
+export function errorBody(code: ErrorCode, message: string, requestId?: string): ErrorBody {
+  const body: ErrorBody = { success: false, data: null, message, code };
+  if (requestId !== undefined) body.requestId = requestId;
+  return body;
 }
 
 /** Turns a service Result into the response envelope and sets the status. */
@@ -45,11 +53,16 @@ export function respond<T>(
   res: Response,
   result: Result<T>,
   successStatus = 200,
-): SuccessEnvelope<T> | ErrorEnvelope {
+): SuccessEnvelope<T> | ErrorBody {
   if (result.ok) {
     res.status(successStatus);
     return { success: true, data: result.data };
   }
-  res.status(HTTP_STATUS[result.error.code]);
-  return errorBody(result.error.code, result.error.message);
+  const statusCode = HTTP_STATUS[result.error.code];
+  res.status(statusCode);
+  const cause = causeOf(result.error);
+  const log = currentLog();
+  if (log) logCodedError(log, { code: result.error.code, statusCode, ...(cause === undefined ? {} : { err: cause }) });
+  const header = res.getHeader(REQUEST_ID_HEADER);
+  return errorBody(result.error.code, result.error.message, typeof header === 'string' ? header : undefined);
 }

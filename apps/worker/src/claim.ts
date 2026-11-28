@@ -8,6 +8,9 @@ export interface ClaimedVersion {
   parsedText: string | null;
   attempt: number;
   attemptLimit: number;
+  /** The extraction_runs row of this attempt. */
+  runId: string;
+  leaseExpiresAt: Date;
 }
 
 interface ClaimRow {
@@ -18,6 +21,7 @@ interface ClaimRow {
   parsed_text: string | null;
   attempt: number;
   attempt_limit: number;
+  lease_expires_at: Date;
 }
 
 export interface RunInfo {
@@ -45,16 +49,20 @@ export async function claimVersion(
           lease_expires_at = now() + make_interval(secs => ${leaseSeconds}::double precision),
           updated_at = now()
       WHERE id = ${versionId}::uuid AND status = 'queued' AND attempt < attempt_limit
-      RETURNING id::text AS id, document_id, version, file_name, parsed_text, attempt, attempt_limit
+      RETURNING id::text AS id, document_id, version, file_name, parsed_text, attempt, attempt_limit,
+                lease_expires_at
     `;
     const row = rows[0];
     if (!row) return null;
 
     // Same transaction: the run row for this attempt, so runs always equal attempts.
-    await tx.$executeRaw`
+    const runs = await tx.$queryRaw<{ id: string }[]>`
       INSERT INTO extraction_runs (version_id, attempt, provider, model, prompt_version, started_at)
       VALUES (${row.id}::uuid, ${row.attempt}, ${run.provider}, ${run.model}, ${run.promptVersion}, now())
+      RETURNING id::text AS id
     `;
+    const runId = runs[0]?.id;
+    if (!runId) throw new Error('extraction run row was not created');
 
     return {
       id: row.id,
@@ -64,6 +72,8 @@ export async function claimVersion(
       parsedText: row.parsed_text,
       attempt: row.attempt,
       attemptLimit: row.attempt_limit,
+      runId,
+      leaseExpiresAt: row.lease_expires_at,
     };
   });
 }

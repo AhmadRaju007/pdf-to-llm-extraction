@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 
 export interface SweptVersion {
   id: string;
+  documentId: string;
   attempt: number;
   status: "queued" | "failed";
 }
@@ -43,7 +44,7 @@ export async function sweepExpiredLeases(prisma: PrismaClient): Promise<SweptVer
           updated_at = now()
       FROM expired e
       WHERE v.id = e.id AND v.status = 'extracting'
-      RETURNING v.id, v.attempt, v.status::text AS status
+      RETURNING v.id, v.document_id, v.attempt, v.status::text AS status
     ),
     closed_runs AS (
       UPDATE extraction_runs r
@@ -54,6 +55,6 @@ export async function sweepExpiredLeases(prisma: PrismaClient): Promise<SweptVer
       WHERE r.version_id = upd.id AND r.attempt = upd.attempt AND r.finished_at IS NULL
       RETURNING r.id
     )
-    SELECT id::text AS id, attempt, status FROM upd
+    SELECT id::text AS id, document_id AS "documentId", attempt, status FROM upd
   `;
 }

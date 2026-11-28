@@ -5,16 +5,7 @@ import {
   SWEEP_INTERVAL_MS,
 } from '@lomi/core';
 
-export type Logger = (level: 'info' | 'warn' | 'error', message: string, fields?: Record<string, unknown>) => void;
-
-/** One JSON line per log call on stdout/stderr. */
-export const consoleLogger: Logger = (level, message, fields) => {
-  const line = JSON.stringify({ level, message, ...fields, at: new Date().toISOString() });
-  if (level === 'error') console.error(line);
-  else console.log(line);
-};
-
-export const silentLogger: Logger = () => {};
+export type { Logger } from '@lomi/logger';
 
 export interface WorkerTimings {
   leaseSeconds: number;
@@ -58,6 +49,17 @@ export function readWorkerEnv(env: Record<string, string | undefined>): WorkerEn
   };
 }
 
-export function errorFields(err: unknown): Record<string, unknown> {
-  return err instanceof Error ? { error: err.message, stack: err.stack } : { error: String(err) };
+/** An error that carries a stable code (and an HTTP status) the way the LLM adapters report them. */
+export class CodedError extends Error {
+  readonly code: string;
+  readonly status: number | undefined;
+  constructor(code: string, message: string, status?: number) {
+    super(message);
+    this.name = 'CodedError';
+    this.code = code;
+    this.status = status;
+  }
 }
+
+// Errors are logged raw as `{ err }`: the `err` serializer in @lomi/logger keeps only type, message, stack, code and
+// status, so request or response bodies a provider SDK or ioredis hangs on an error never reach a line.
