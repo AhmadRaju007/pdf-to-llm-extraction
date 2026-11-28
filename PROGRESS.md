@@ -1,9 +1,9 @@
 # Progress
 
-- **Overall:** 70 / 79 slices done (88%)
+- **Overall:** 76 / 79 slices done (96%)
 - **Step in progress:** 9, fixes from the final review
-- **Last update:** 2026-11-28 16:58 UTC
-- **Cut or blocked:** nothing yet
+- **Last update:** 2026-11-28 17:24 UTC
+- **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
 is `done` only after opus reviewed the diff and the named check passed.
@@ -19,7 +19,7 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 1.5 core: text normalisation, invisible chars, instruction-like patterns | implementer | done | `turbo run test --filter=@lomi/core` 31 tests: every code point range stripped, NBSP/thin space, quote/dash fold, idempotence, each instruction pattern, none fire on fixtures; `types: []` build rejects Node APIs |
 | 1.6 extraction: unpdf parse + text snapshots | implementer | done | `parse.test.ts`: fresh parse equals snapshot for 4 PDFs; lease keeps `(24)\nmonths`; garbage bytes -> invalid_file. Parser `unpdf@2.2.3 (pdfjs 6.5.438)` |
 | 1.7 extraction: fixture audit library + scripts/audit-fixtures.ts | implementer | done | `audit.test.ts`: one synthetic PDF per finding class flagged by the right check (56 extraction tests total) |
-| 1.8 run audit -> docs/fixture-audit.md, shown to user | opus | done | `pnpm --filter @lomi/scripts audit:fixtures`: 4 files, 0 high / 0 medium; decoded stream text matches my own zlib inflate of the 4 content streams |
+| 1.8 run audit -> docs/fixture-audit.md, shown to user | opus | done | `pnpm --filter @lomi/scripts audit:fixtures`: the audit now lists 5 files, the 4 fixtures with 0 high / 0 medium and the adversarial PDF (added in 3.7) with 1 high; decoded stream text matches my own zlib inflate of the 4 content streams |
 
 ## Step 2: core with unit tests
 
@@ -55,7 +55,7 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 4.3 api: upload + new version tx, supersede, 202, offline-safe enqueue | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): 202 <1s with Redis down; 20 concurrent uploads -> versions 2..21, one current; tx reviewed by opus |
 | 4.4 api: list, detail (?version=N), progress | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): ?version=N own text+offsets; exclusive counts + gaps overlay |
 | 4.5 api: review endpoint, 409/422 | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): append-only latest wins, version_not_current, version_not_extracted, correction_value_invalid |
-| 4.6 api: retry + API-side sweep | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): `sweep.test.ts` stuck extracting requeued with no worker; double retry -> one 202 one 409 |
+| 4.6 api: retry + API-side sweep | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): `sweep.test.ts` stuck extracting requeued with no worker; `errors.test.ts` double retry -> one 202 one 409 |
 | 4.7 api: integration test per error code + 503 + filter unreachable | implementer | done | `turbo run test --filter=@lomi/api` (53 tests): `errors.test.ts` one test per code, 503 database_unavailable no stack, internal_error counter 0 |
 | 4.8 worker: claim, heartbeat, fenced writes, commit tx | implementer | done | `turbo run test --filter=@lomi/worker` (17 tests, 3 consecutive green runs): same version twice -> one claim, stale commit refused; SQL reviewed line by line by opus (added run close on supersede) |
 | 4.9 worker: error classes, attempt cap, timeouts, llm_not_configured | implementer | done | `turbo run test --filter=@lomi/worker` (17 tests, 3 consecutive green runs): `errors.test.ts` transient->retry, 3x -> attempts_exhausted, permanent, parse_failed, deadline, not_configured requeued on boot |
@@ -72,7 +72,7 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 5.4 web: approve / correct dialog + toasts | implementer | done | `DocumentDetailPage.test.tsx`: posted bodies, 409 server message shown verbatim |
 | 5.5 web: changed values, gaps, parse warnings | implementer | done | `DocumentDetailPage.test.tsx`: previous value + reason, gap reason + rejected quote, warning banner |
 | 5.6 web: upload version, retry, read-only older versions | implementer | done | `DocumentDetailPage.test.tsx`: ?version=1 has no review buttons, retry only when failed |
-| 5.7 browser click-through on running stack | opus | done | clean `lomiv` stack (fake): list -> invoice, quote highlight, Approve via dialog (other 4 approved via the same API endpoint), upload v2 in UI -> "2 changed since v1, 3 carried over, 2 pending" with previous values + reviews; market report gap shown. Screenshots in docs/screenshots |
+| 5.7 browser click-through on running stack | opus | done | clean `lomiv` stack (fake): list -> invoice, quote highlight, Approve via dialog (other 4 approved via the same API endpoint), upload v2 in UI -> "2 changed since v1, 3 carried over, 2 pending" with previous values + reviews; market report gap shown. Screenshots: see 9.16 |
 
 ## Step 6: Dockerfile, compose, chaos, load
 
@@ -90,7 +90,7 @@ is `done` only after opus reviewed the diff and the named check passed.
 |---|---|---|---|
 | 7.1 README | implementer | done | drafted by implementer from code, numbers filled from docs/*-results.md, reviewed by opus |
 | 7.2 GitHub Actions CI | implementer | done | actionlint exit 0; GitHub run 46154676361 on commit 340c843 green (lint, typecheck, test, build) |
-| 7.3 final push + CI green | opus | done | GitHub Actions run 46159040131 on 5369939: lint, typecheck, test, build all success |
+| 7.3 final push + CI green | opus | done | GitHub Actions run 46159040131 on 5369939: lint, typecheck, test, build all success. The commit after it (e6a2730) only touches PROGRESS.md; its own run 46159251979 is also green |
 
 ## Step 8: structured logging
 
@@ -122,12 +122,12 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 9.13 api: empty file and password-protected PDF each get their own message | implementer | done | `api/test/errors.test.ts` 0-byte upload; `extraction/test/parse.test.ts` password / truncated / non-PDF classification; `worker/test/errors.test.ts` password and truncated PDFs fail parse_failed with their own message (fixture from `make-password-pdf.py`, RC4-128, stdlib only); failure alert shows the message once (opus: attempts_exhausted message keeps only the last error's first sentence, `shutdown.test.ts`) |
 | 9.14 web: page errors show the server's message | implementer | done | `lib/errors.test.ts`: version_not_found keeps `Pick one of its versions (1 to 3)` |
 | 9.15 api: non-ASCII upload filenames | implementer | done | reproduced on lomiv (`facture-été-№1.pdf` stored as `facture-Ã©tÃ©-â1.pdf`); fix `defParamCharset: 'utf8'`; `api/test/errors.test.ts` upload returns the UTF-8 title |
-| 9.16 screenshots at 1280 and 390 in docs/screenshots | opus | todo |  |
-| 9.17 README claims table, each row resolved | opus | todo |  |
-| 9.18 README section 11 and How verified rows; worker llm_permanent test, retry delay unit test | implementer | todo |  |
-| 9.19 README restart/kill, rewording, carried_from_review_id, load/chaos commands, known limits | implementer | todo |  |
-| 9.20 PROGRESS.md stale claims | opus | todo |  |
-| 9.21 lomiv: three worker restarts, stuck row heals and retries, chaos.sh and load pass | opus | todo |  |
+| 9.16 screenshots at 1280 and 390 | opus | done | Playwright (Chrome, headless) on lomiv (fake): 8 views x 2 widths (list, v2 carry-over, review dialog with quote, corrected lease value, market-report gap, adversarial warning, password PDF failed with Retry, v1 total highlighted). Found and fixed on the way: the list showed the generic parse_failed text and clipped it at 390 px (commit 1dfe425, `DocumentsPage.test.tsx`, `behaviour.test.ts`) |
+| 9.17 README claims table, each row resolved | opus | done | 23 claims from docs/issue-report.md, each resolved by a code fix, a test or a rewording; table with a "resolved by" column shown to the user. Scan case: `worker/test/errors.test.ts` (blank page, no text layer -> parse_failed, no values) added so the README names a test |
+| 9.18 README section 11 and How verified rows; worker llm_permanent test, retry delay unit test | implementer | done | section 11 rewritten, 11a Known limits added; every "How verified" cell names a test or says what it rests on; `worker/test/errors.test.ts` llm_permanent (HTTP 400, no retry), `worker/test/config.test.ts` 2000/4000/6000 ms; section 13 counts from `pnpm turbo run test` |
+| 9.19 README restart/kill, rewording, carried_from_review_id, load/chaos commands, known limits | implementer | done | whole-stack restart (~51 s via lease expiry) and `docker kill` (+ `docker compose up -d worker`) rows; attempt-only-counts-up moved to "enforced by the code"; three unfenced writes named; sweep codes; `version_superseded` on runs only; `carryover.test.ts` v1 -> v2 -> v3; commands carry the lomiv ports and `--build`; one chaos delay (8000, chaos.sh refuses below) |
+| 9.20 PROGRESS.md stale claims | opus | done | "Cut or blocked", 1.8 (5 files), 4.6 (double retry test is in errors.test.ts), 5.7 (screenshots: see 9.16), 7.3 (CI run 46159040131 on 5369939; e6a2730 only touches PROGRESS.md, its run 46159251979 green) |
+| 9.21 lomiv: three worker restarts, stuck row heals and retries, chaos.sh and load pass | opus | done | doc-7e2099c8: 3x `docker restart lomiv-worker-1` -> failed attempts_exhausted (last error worker_shutdown) with Retry -> extracted on attempt 4. doc-5891e39e (queued 3/3) -> failed by itself (sweep backstop) -> POST /retry -> extracted, attempt 4. chaos.sh and load run as printed in README: 5/5 and 5/5 PASS, every invariant 0 (docs/chaos-results.md, docs/load-results.md, docs/load-run.log) |
 | 9.22 uncached turbo lint typecheck test build; /code-review; /security-review of the prompt change | opus | todo |  |
 | 9.23 real provider, fresh stack: 16 values match; lomiv reset | opus | todo |  |
 | 9.24 pushed, CI green on the final commit | opus | todo |  |

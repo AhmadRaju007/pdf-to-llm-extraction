@@ -3,6 +3,8 @@ dist/
 generated/
 coverage/
 .turbo/
+docs/screenshots
+*.png
 *.tsbuildinfo
 .DS_Store
 

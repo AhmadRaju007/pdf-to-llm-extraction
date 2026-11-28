@@ -4,8 +4,8 @@ load: project=lomiv api=http://localhost:3011 provider=fake
 Apple M4 Pro, 12 logical CPUs, Docker memory 7.7 GiB
 
 [1] Uploads: 200 POST /documents at concurrency 20
-  accepted=200, queue drained 26.3s after the last upload (27.3s total)
-  requests=200 rps=200 p50=14ms p95=62.9ms p99=72.6ms non2xx=0 errors=0 codes={"202":200}
+  accepted=200, queue drained 26.9s after the last upload (27.9s total)
+  requests=200 rps=200 p50=24.9ms p95=69.9ms p99=125.5ms non2xx=0 errors=0 codes={"202":200}
   PASS all uploads returned 202
   PASS all uploaded documents extracted
   PASS invariant no_stuck_queued_or_extracting
@@ -16,7 +16,7 @@ Apple M4 Pro, 12 logical CPUs, Docker memory 7.7 GiB
   quiescent after 0.6s of extra waiting
 
 [2] Reads: GET /documents and /documents/:id for 20s at 50 connections
-  requests=44187 rps=2210 p50=20ms p95=37.2ms p99=62.6ms non2xx=0 errors=0 codes={"200":44187}
+  requests=50279 rps=2515 p50=18.7ms p95=27.8ms p99=43.1ms non2xx=0 errors=0 codes={"200":50279}
   PASS no non-2xx
   PASS invariant no_stuck_queued_or_extracting
   PASS invariant no_duplicate_values_or_runs
@@ -26,7 +26,7 @@ Apple M4 Pro, 12 logical CPUs, Docker memory 7.7 GiB
   quiescent after 0.8s of extra waiting
 
 [3] Reviews: approve every value of the extracted documents, one request per value
-  requests=1060 rps=1060 p50=22.1ms p95=28.6ms p99=41.6ms non2xx=0 errors=0 codes={"201":1060}
+  requests=1060 rps=1060 p50=35.2ms p95=62.7ms p99=114ms non2xx=0 errors=0 codes={"201":1060}
   PASS every review request returned 201
   PASS reviews (1060) == values reviewed (1060)
   PASS progress endpoints agree (100 docs: approved==total, pending 0)
@@ -38,7 +38,7 @@ Apple M4 Pro, 12 logical CPUs, Docker memory 7.7 GiB
   quiescent after 0.6s of extra waiting
 
 [4] Version storm: 30 concurrent POST /documents/:id/versions on one document
-  requests=30 rps=30 p50=60.8ms p95=101ms p99=103.2ms non2xx=0 errors=0 codes={"202":30}
+  requests=30 rps=30 p50=64.8ms p95=109.2ms p99=111.2ms non2xx=0 errors=0 codes={"202":30}
   PASS versions contiguous (1..31, count 31)
   PASS new versions == accepted uploads
   PASS current_version == max version
@@ -49,13 +49,13 @@ Apple M4 Pro, 12 logical CPUs, Docker memory 7.7 GiB
   PASS invariant runs_equal_attempt
   PASS invariant extracted_has_all_fields
   PASS invariant no_open_run_on_non_extracting
-  quiescent after 0.7s of extra waiting
+  quiescent after 0.6s of extra waiting
 
 [5] Redis down: 50 uploads must return 202 quickly, then drain after redis returns
   /health redis = down
-  requests=50 rps=50 p50=5.6ms p95=8.4ms p99=9.1ms non2xx=0 errors=0 codes={"202":50}
+  requests=50 rps=50 p50=5.8ms p95=53.1ms p99=53.2ms non2xx=0 errors=0 codes={"202":50}
   PASS all 50 uploads returned 202
-  PASS p99 9.1ms < 1000ms
+  PASS p99 53.2ms < 1000ms
   PASS /health reports redis down
   PASS /health redis recovers (ok)
   PASS all drained to extracted
@@ -64,6 +64,6 @@ Apple M4 Pro, 12 logical CPUs, Docker memory 7.7 GiB
   PASS invariant runs_equal_attempt
   PASS invariant extracted_has_all_fields
   PASS invariant no_open_run_on_non_extracting
-  quiescent after 0.7s of extra waiting
+  quiescent after 0.6s of extra waiting
 
 == ALL PASS == results in docs/load-results.md
