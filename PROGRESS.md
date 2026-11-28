@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 10 / 49 slices done (20%)
-- **Step in progress:** 2. core with unit tests
-- **Last update:** 2026-11-28 15:12 UTC
+- **Overall:** 16 / 49 slices done (33%)
+- **Step in progress:** 3. extraction, injection test, live run
+- **Last update:** 2026-11-28 15:26 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -25,12 +25,12 @@ is `done` only after opus reviewed the diff and the named check passed.
 
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
-| 2.1 core: field registry from expected-fields.json + descriptions | implementer | todo | |
-| 2.2 core: evidence matcher + tests | implementer | todo | |
-| 2.3 core: value canonicalisers + number-in-evidence rule | implementer | todo | |
-| 2.4 core: LLM output -> values and gaps | implementer | todo | |
-| 2.5 core: carry-over decision on real fixture text | implementer | todo | |
-| 2.6 core: error codes, Result, zod contracts, queue constants | implementer | todo | |
+| 2.1 core: field registry from expected-fields.json + descriptions | implementer | done | `turbo run test --filter=@lomi/core` (115 tests); `registry.test.ts` byte-identical copy of fixture, order, descriptions |
+| 2.2 core: evidence matcher + tests | implementer | done | reviewed line by line; `turbo run test --filter=@lomi/core` (115 tests); `evidence.test.ts`: across line break, 2 occurrences of 2025-09-14 in v2, token boundary, too short, exact offsets |
+| 2.3 core: value canonicalisers + number-in-evidence rule | implementer | done | `turbo run test --filter=@lomi/core` (115 tests); `values.test.ts` 36 cases incl. 4.9 not in `4.2%` evidence, string-only decimal math |
+| 2.4 core: LLM output -> values and gaps | implementer | done | `turbo run test --filter=@lomi/core` (115 tests); `buildValues.test.ts`: invented quote -> gap `evidence_not_in_text` with rejected quote kept |
+| 2.5 core: carry-over decision on real fixture text | implementer | done | reviewed line by line; opus fix: progress states now cover gaps too. `turbo run test --filter=@lomi/core` (115 tests); `carryover.test.ts`: real invoice v1->v2 changes exactly due_date + total_amount, 2 pending / 3 carried |
+| 2.6 core: error codes, Result, zod contracts, queue constants | implementer | done | `turbo run test --filter=@lomi/core` (115 tests); `contracts.test.ts`: message per code, parseReviewBody -> correction_value_required, job id has no colons |
 
 ## Step 3: extraction, injection test, live run
 
