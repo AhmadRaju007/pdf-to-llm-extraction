@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentType {
+  invoice
+  lease
+  market_report
+
+  @@map("document_type")
+}
+
+enum VersionStatus {
+  queued
+  extracting
+  extracted
+  failed
+  superseded
+
+  @@map("version_status")
+}
+
+enum GapReason {
+  not_found
+  evidence_not_in_text
+  evidence_too_short
+  value_not_in_evidence
+  value_unparseable
+  missing_in_output
+
+  @@map("gap_reason")
+}
+
+enum ChangeReason {
+  value_changed
+  evidence_changed
+  became_gap
+  new_field
+
+  @@map("change_reason")
+}
+
+enum ReviewDecision {
+  approved
+  corrected
+
+  @@map("review_decision")
+}
+
+model Document {
+  id             String            @id
+  type           DocumentType
+  title          String
+  currentVersion Int               @map("current_version")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  versions       DocumentVersion[]
+
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId     String          @map("document_id")
+  version        Int
+  fileName       String          @map("file_name")
+  fileBytes      Bytes           @map("file_bytes")
+  fileSha256     String          @map("file_sha256")
+  byteSize       Int             @map("byte_size")
+  parsedText     String?         @map("parsed_text")
+  parser         String?
+  warnings       Json            @default("[]") @db.JsonB
+  status         VersionStatus   @default(queued)
+  attempt        Int             @default(0)
+  leaseExpiresAt DateTime?       @map("lease_expires_at") @db.Timestamptz(6)
+  errorCode      String?         @map("error_code")
+  errorMessage   String?         @map("error_message")
+  extractedAt    DateTime?       @map("extracted_at") @db.Timestamptz(6)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  document       Document        @relation(fields: [documentId], references: [id])
+  runs           ExtractionRun[]
+  values         ExtractedValue[]
+
+  @@unique([documentId, version], map: "document_versions_document_id_version_key")
+  @@index([status, leaseExpiresAt], map: "document_versions_status_lease_expires_at_idx")
+  @@map("document_versions")
+}
+
+model ExtractionRun {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  versionId     String          @map("version_id") @db.Uuid
+  attempt       Int
+  provider      String
+  model         String
+  promptVersion String          @map("prompt_version")
+  request       Json?           @db.JsonB
+  rawResponse   Json?           @map("raw_response") @db.JsonB
+  errorCode     String?         @map("error_code")
+  errorMessage  String?         @map("error_message")
+  startedAt     DateTime        @map("started_at") @db.Timestamptz(6)
+  finishedAt    DateTime?       @map("finished_at") @db.Timestamptz(6)
+  durationMs    Int?            @map("duration_ms")
+  version       DocumentVersion @relation(fields: [versionId], references: [id])
+
+  @@unique([versionId, attempt], map: "extraction_runs_version_id_attempt_key")
+  @@map("extraction_runs")
+}
+
+model ExtractedValue {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  versionId       String           @map("version_id") @db.Uuid
+  field           String
+  fieldType       String           @map("field_type")
+  value           String?
+  rawValue        String?          @map("raw_value")
+  evidence        String?
+  evidenceStart   Int?             @map("evidence_start")
+  evidenceEnd     Int?             @map("evidence_end")
+  gapReasonCode   GapReason?       @map("gap_reason_code")
+  gapReason       String?          @map("gap_reason")
+  rejectedEvidence String?         @map("rejected_evidence")
+  previousValueId String?          @map("previous_value_id") @db.Uuid
+  changeReason    ChangeReason?    @map("change_reason")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  version         DocumentVersion  @relation(fields: [versionId], references: [id])
+  previousValue   ExtractedValue?  @relation("ValueHistory", fields: [previousValueId], references: [id])
+  nextValues      ExtractedValue[] @relation("ValueHistory")
+  reviews         Review[]
+
+  @@unique([versionId, field], map: "extracted_values_version_id_field_key")
+  @@map("extracted_values")
+}
+
+model Review {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seq                 BigInt         @default(autoincrement())
+  valueId             String         @map("value_id") @db.Uuid
+  decision            ReviewDecision
+  correctedValue      String?        @map("corrected_value")
+  note                String?
+  carriedFromReviewId String?        @map("carried_from_review_id") @db.Uuid
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  value               ExtractedValue @relation(fields: [valueId], references: [id])
+  carriedFrom         Review?        @relation("ReviewCarry", fields: [carriedFromReviewId], references: [id])
+  carriedTo           Review[]       @relation("ReviewCarry")
+
+  @@index([valueId, seq(sort: Desc)], map: "reviews_value_id_seq_idx")
+  @@map("reviews")
+}

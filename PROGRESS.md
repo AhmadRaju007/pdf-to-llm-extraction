@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 1 / 49 slices done (2%)
+- **Overall:** 4 / 49 slices done (8%)
 - **Step in progress:** 1. Scaffold, compose, schema, migration, seed, fixture audit
-- **Last update:** 2026-11-28 14:24 UTC
+- **Last update:** 2026-11-28 14:33 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -13,9 +13,9 @@ is `done` only after opus reviewed the diff and the named check passed.
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
 | 1.1 root: workspace, turbo.json, tsconfig, oxlint, .env.example, fixtures copied | opus | done | `git hash-object` of all 6 fixture files equals the upstream blob sha; `pnpm install` ok; turbo 2.11.13 and oxlint 1.95.0 resolve. Real turbo task runs are checked with the first packages in 1.3/1.5 |
-| 1.2 compose: postgres 17 + redis (noeviction, no volume) with healthchecks | implementer | in progress | |
-| 1.3 db: prisma schema + migration with CHECKs and uniques | implementer | in progress | |
-| 1.4 db: insert-only seed of v1 per manifest doc | implementer | in progress | |
+| 1.2 compose: postgres 17 + redis (noeviction, no volume) with healthchecks | implementer | done | `docker compose up -d --wait postgres redis` both healthy; `redis-cli CONFIG GET maxmemory-policy` = noeviction |
+| 1.3 db: prisma schema + migration with CHECKs and uniques | implementer | done | schema + migration reviewed line by line; `prisma migrate diff --exit-code` no difference; `turbo run test --filter=@lomi/db` 8 probe tests (gap without reason, found without evidence, correction without value, dup version_id+field, dup document_id+version, review UPDATE/DELETE, extracting without lease) |
+| 1.4 db: insert-only seed of v1 per manifest doc | implementer | done | `seed.test.ts`: seed twice -> 3 documents, 3 v1 versions queued, sha256 equals file on disk |
 | 1.5 core: text normalisation, invisible chars, instruction-like patterns | implementer | in progress | |
 | 1.6 extraction: unpdf parse + text snapshots | implementer | in progress | |
 | 1.7 extraction: fixture audit library + scripts/audit-fixtures.ts | implementer | in progress | |
