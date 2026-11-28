@@ -1,0 +1,71 @@
+
+
+chaos: project=lomiv api=http://localhost:3011 provider=fake delay=8000ms
+[1] Kill the worker mid-extraction (SIGKILL)
+  uploaded doc-346095ba-a3cd-43f9-b40b-054b6c4b957c, waiting for extracting
+  docker compose kill -s SIGKILL worker; then start it again
+    PASS no_stuck_queued_or_extracting
+    PASS no_duplicate_values_or_runs
+    PASS runs_equal_attempt
+    PASS extracted_has_all_fields
+    PASS no_open_run_on_non_extracting
+    PASS attempt == 2 (2)
+    PASS attempt-1 run closed lease_expired (lease_expired)
+  => 1 kill worker (SIGKILL) mid-extraction: PASS, recovery 40s
+[3] FLUSHALL, then restart redis and worker
+  worker stopped, 6 uploads, redis FLUSHALL, restart redis, start worker
+    after FLUSHALL: redis keys=0, queued rows in postgres=6 (only the reconciler can re-add these)
+    PASS no_stuck_queued_or_extracting
+    PASS no_duplicate_values_or_runs
+    PASS runs_equal_attempt
+    PASS extracted_has_all_fields
+    PASS no_open_run_on_non_extracting
+  => 3 FLUSHALL + restart redis and worker: PASS, recovery 18s
+[2] FLUSHALL right after uploads, worker running
+  6 uploads then FLUSHALL
+    after FLUSHALL: redis keys=0, queued rows in postgres=2 (only the reconciler can re-add these)
+    PASS no_stuck_queued_or_extracting
+    PASS no_duplicate_values_or_runs
+    PASS runs_equal_attempt
+    PASS extracted_has_all_fields
+    PASS no_open_run_on_non_extracting
+  => 2 FLUSHALL with worker running: PASS, recovery 18s
+[4] Upload v2 while v1 is extracting
+  POST /versions -> 202
+    PASS POST /versions status (202)
+    PASS no_stuck_queued_or_extracting
+    PASS no_duplicate_values_or_runs
+    PASS runs_equal_attempt
+    PASS extracted_has_all_fields
+    PASS no_open_run_on_non_extracting
+    PASS no_stuck_queued_or_extracting
+    PASS no_duplicate_values_or_runs
+    PASS runs_equal_attempt
+    PASS extracted_has_all_fields
+    PASS no_open_run_on_non_extracting
+    PASS v1 status (superseded)
+    PASS v1 value count (0)
+    PASS v2 status (extracted)
+    PASS document current_version (2)
+  => 4 upload v2 while v1 extracting: PASS, recovery 9s
+[5] Double retry on a failed version
+  version a988c264-65e9-4ef6-a8d4-0bf39184ffff set failed (llm_transient) via SQL; worker stopped
+  retry status codes: 202 409 
+    PASS retry codes (202 409 )
+    PASS refusal code (retry_not_allowed)
+    PASS no_stuck_queued_or_extracting
+    PASS no_duplicate_values_or_runs
+    PASS runs_equal_attempt
+    PASS extracted_has_all_fields
+    PASS no_open_run_on_non_extracting
+    PASS final status (extracted)
+  => 5 double retry: PASS, recovery 10s
+
+== Summary ==
+scenario                                      recovery_s result
+1 kill worker (SIGKILL) mid-extraction        40         PASS
+3 FLUSHALL + restart redis and worker         18         PASS
+2 FLUSHALL with worker running                18         PASS
+4 upload v2 while v1 extracting               9          PASS
+5 double retry                                10         PASS
+written /Users/raju/Documents/self/pdf-to-llm-extraction/docs/chaos-results.md

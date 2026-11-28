@@ -1,7 +1,7 @@
 # Progress
 
-- **Overall:** 43 / 49 slices done (88%)
-- **Step in progress:** 5. web (step 6 Docker work started alongside)
+- **Overall:** 46 / 49 slices done (94%)
+- **Step in progress:** 6 done, paused to show chaos and load output; then 5.7 click-through and step 7
 - **Last update:** 2026-11-28 15:00 UTC
 - **Cut or blocked:** nothing yet
 
@@ -80,9 +80,9 @@ is `done` only after opus reviewed the diff and the named check passed.
 |---|---|---|---|
 | 6.1 Dockerfile with turbo prune on node:24-slim | implementer | done | `docker compose -p lomiv up --build -d` from clean (builder cache pruned) in 1m09s; targets api, worker, migrate, web (nginx 1.29-alpine); opus pinned nginx and simplified web prune, rebuilt web target |
 | 6.2 full compose: migrate+seed, api, worker, web, healthchecks | implementer | done | `docker compose -p lomiv ps -a`: all healthy, migrate exited 0, 3 seeded docs extracted in ~15s (fake), SPA deep link served, `stop worker` -> SIGTERM clean exit |
-| 6.3 scripts/chaos.sh | implementer | todo | |
-| 6.4 scripts/load.ts | implementer | todo | |
-| 6.5 fixes from chaos and load | opus | todo | |
+| 6.3 scripts/chaos.sh | implementer | done | `pnpm --filter @lomi/scripts chaos` on lomiv (fake, 8s delay): 5/5 PASS, all invariants; opus made FLUSHALL scenarios prove loss (redis keys=0 with queued rows) -> docs/chaos-results.md, docs/chaos-run.log |
+| 6.4 scripts/load.ts | implementer | done | `pnpm --filter @lomi/scripts load -- --confirm-fake` (fake, 500ms delay): 5/5 PASS, all invariants -> docs/load-results.md, docs/load-run.log |
+| 6.5 fixes from chaos and load | opus | done | no system bug found by chaos or load; only script fixes |
 
 ## Step 7: README, CI, push
 
