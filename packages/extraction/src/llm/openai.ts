@@ -153,20 +153,20 @@ export function createOpenAiExtractor(opts: OpenAiExtractorOptions): LlmExtracto
         const v = validateOutput(req.schema, parsed);
         return v.ok ? { ok: true, output: v.output, call } : fail(v.error);
       } catch (err) {
-        return fail(classifyError(err, signal, timedOut));
+        return fail(classifyError(err, signal, timedOut, model));
       }
     },
   };
 }
 
-function classifyError(err: unknown, signal: AbortSignal, timedOut: () => boolean): LlmError {
+function classifyError(err: unknown, signal: AbortSignal, timedOut: () => boolean, model: string): LlmError {
   if (signal.aborted) return timedOut() ? timeoutError() : abortedError();
   if (err instanceof OpenAI.APIConnectionTimeoutError) return timeoutError();
   if (err instanceof OpenAI.APIUserAbortError) return abortedError();
   if (err instanceof OpenAI.APIConnectionError) return networkError(err.message);
   const status = (err as { status?: unknown } | null)?.status;
   if (typeof err === 'object' && err !== null && typeof status === 'number') {
-    return classifyStatus(status, (err as { message?: string }).message ?? '');
+    return classifyStatus(status, (err as { message?: string }).message ?? '', model);
   }
   if (err instanceof Error) {
     if (err.name === 'TimeoutError') return timeoutError();

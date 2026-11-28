@@ -56,6 +56,14 @@ describe('fake extractor', () => {
     }
   });
 
+  it('a file named like an Object.prototype member (constructor) gets the same answer as any unknown file', async () => {
+    const unknownText = 'random words';
+    const plain = await createFakeExtractor().extract({ ...req('invoice-001', unknownText), label: 'x' });
+    const inherited = await createFakeExtractor().extract({ ...req('invoice-001', unknownText), label: 'constructor' });
+    expect(plain.ok).toBe(true);
+    expect(inherited.ok && inherited.output).toEqual(plain.ok && plain.output);
+  });
+
   it('delay waits, and aborts promptly', async () => {
     const ac = new AbortController();
     const t0 = Date.now();

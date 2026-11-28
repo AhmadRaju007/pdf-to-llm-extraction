@@ -4,11 +4,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { serverMessage } from '@/lib/errors';
 import { useUploadVersion } from '@/lib/queries';
-import { notifyError, notifySuccess } from '@/lib/notify';
+import { notifyError, notifyInfo, notifySuccess } from '@/lib/notify';
 import { TOUCH_BUTTON, TOUCH_INPUT } from '@/lib/touch';
 import { ResponsiveDialogFooter } from '@/components/ResponsiveDialog';
 
 const FORM_ID = 'upload-version-form';
+
+function identicalFileMessage(accepted: { version: number; status: string }): string {
+  const message = `This file is identical to version ${accepted.version}. Nothing was uploaded.`;
+  if (accepted.status !== 'failed') return message;
+  return `${message} Use Retry extraction to try it again.`;
+}
 
 interface Props {
   documentId: string;
@@ -27,7 +33,11 @@ export function UploadVersionForm({ documentId, onUploaded }: Props) {
     form.append('file', file);
     upload.mutate(form, {
       onSuccess: (accepted) => {
-        notifySuccess(`Version ${accepted.version} uploaded and queued for extraction.`);
+        if (accepted.created) {
+          notifySuccess(`Version ${accepted.version} uploaded and queued for extraction.`);
+        } else {
+          notifyInfo(identicalFileMessage(accepted));
+        }
         onUploaded();
       },
       onError: (error) => notifyError(serverMessage(error)),

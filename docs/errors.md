@@ -45,3 +45,11 @@ error's own code. The sweep writes its own messages for the same code.
 and carries `Retry-After` (`api/test/errors.test.ts`). `document_too_long` fails a version whose parsed text is longer
 than `MAX_DOCUMENT_CHARS` (default 200000) before any model call; the message names both numbers
 (`worker/test/errors.test.ts`).
+
+`llm_not_configured` covers every failure that only a change to `.env` can fix: an unsupported `LLM_PROVIDER`, a
+missing `LLM_API_KEY` or `LLM_MODEL` (`extraction/test/factory.test.ts`), a key the provider rejects (HTTP 401 or 403;
+for Google also HTTP 400 with reason `API_KEY_INVALID`) and a model the provider does not know (HTTP 404)
+(`extraction/test/anthropic.test.ts`, `openai.test.ts`, `google.test.ts`). The message names the variable to check and
+ends with the same instruction: run `docker compose up -d worker`. It fails the version at once with no retry, and a
+worker that boots with a usable config puts those versions back to `queued` (`worker/test/errors.test.ts`). Any other
+4xx stays `llm_permanent`.

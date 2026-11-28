@@ -139,7 +139,7 @@ export function createAnthropicExtractor(opts: AnthropicExtractorOptions): LlmEx
         if (err instanceof APIConnectionError) return fail(networkError(clean(err.message)));
         if (err instanceof APIError && typeof err.status === 'number') {
           if (captured === null && err.error !== undefined) fallbackRaw = jsonSafe(err.error);
-          return fail(classifyStatus(err.status, clean(err.message)));
+          return fail(classifyStatus(err.status, clean(err.message), opts.model));
         }
         if (err instanceof AnthropicError) {
           // parse() failed on a 200: invalid or truncated JSON. The captured body says which.

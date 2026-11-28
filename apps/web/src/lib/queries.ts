@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentDetail, DocumentListItem, ReviewBody, ValueView } from '@lomi/core';
-import { apiFetch, apiUpload } from './api';
+import { apiFetch, apiUpload, apiUploadWithStatus } from './api';
 import { detailPollInterval, listPollInterval } from './polling';
 
 export interface UploadAccepted {
   documentId: string;
   versionId: string;
   version: number;
-  status: 'queued';
+  status: string;
+}
+
+export interface VersionUploadResult extends UploadAccepted {
+  /** False when the file was identical to the current version and the API wrote nothing (HTTP 200). */
+  created: boolean;
 }
 
 export const documentsKey = ['documents'] as const;
@@ -40,7 +45,13 @@ export function useUploadDocument() {
 export function useUploadVersion(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (form: FormData) => apiUpload<UploadAccepted>(`/documents/${encodeURIComponent(id)}/versions`, form),
+    mutationFn: async (form: FormData): Promise<VersionUploadResult> => {
+      const { data, httpStatus } = await apiUploadWithStatus<UploadAccepted>(
+        `/documents/${encodeURIComponent(id)}/versions`,
+        form,
+      );
+      return { ...data, created: httpStatus === 202 };
+    },
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: ['document', id] }),
       client.invalidateQueries({ queryKey: documentsKey }),

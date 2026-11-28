@@ -89,7 +89,7 @@ export function createFakeExtractor(opts: FakeOptions = {}): LlmExtractor {
         }
       }
 
-      const label = req.label in FAKE_OUTPUTS ? req.label : detectFakeLabel(req.text);
+      const label = Object.hasOwn(FAKE_OUTPUTS, req.label) ? req.label : detectFakeLabel(req.text);
       let output: ModelOutput = label
         ? (FAKE_OUTPUTS[label] as ModelOutput)
         : unknownDocumentOutput(fieldNamesOf(req.schema));

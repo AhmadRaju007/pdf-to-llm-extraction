@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { checkApiTarget } from './apiTarget.js';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, '..', '..');
 
 export const project = process.env.COMPOSE_PROJECT ?? 'lomiv';
-export const apiUrl = (process.env.API_URL ?? 'http://localhost:3011').replace(/\/$/, '');
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -68,6 +68,14 @@ export async function assertFakeProvider(): Promise<void> {
   if (v !== 'fake') {
     throw new Error(`Refusing to run: worker LLM_PROVIDER is "${v}", not "fake". Never load test a real provider.`);
   }
+}
+
+/** Returns the API URL to send traffic to, refusing unless it is the API of the project whose worker was checked. */
+export async function resolveApiUrl(): Promise<string> {
+  const composePortOutput = await compose('port', 'api', '3001').catch(() => '');
+  const check = checkApiTarget({ project, composePortOutput, apiUrl: process.env.API_URL });
+  if (!check.ok) throw new Error(check.reason);
+  return check.apiUrl;
 }
 
 export async function machineLine(): Promise<string> {

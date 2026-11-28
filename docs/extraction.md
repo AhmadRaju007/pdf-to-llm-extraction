@@ -61,19 +61,24 @@ Moved from the README (sections 5, 6 and 10).
 
 ## Carry-over
 
+![Carry-over decision for one value](diagrams/carryover.png)
+
 (`packages/core/src/carryover/index.ts`, applied inside the commit transaction.)
 
 - Baseline: the latest earlier version of the same document with status `extracted`.
 - "Changed" is computed from evidence and value only, whether or not a review exists. A value is unchanged if:
-  1. both baseline and new are `not_found` gaps; or
+  1. both baseline and new are `not_found` gaps, and no reviewer corrected the baseline gap. If one did (they typed
+     the value the model missed), the new gap goes back to pending as `became_gap`, so the correction is looked at
+     again instead of being copied onto a document nobody compared (`core/test/carryover.test.ts`); or
   2. the baseline evidence still occurs in the new text (exactly once, or one occurrence overlaps the new quote)
      and the new value equals the baseline value or its reviewer-corrected value; or
-  3. the baseline evidence still occurs and the new quote is contained in it. The baseline value is kept.
+  3. the baseline evidence still occurs (exactly once, or one occurrence overlaps the new quote) and the new quote
+     is contained in it. The baseline value is kept.
 - Otherwise the value is pending, with `previous_value_id` and a `change_reason`: `value_changed`,
   `evidence_changed`, `became_gap` or `new_field`.
 - Re-anchoring: an unchanged value stores the passage re-located in the new text. Baseline offsets are never
   compared, only two ranges that are both in the new text.
-- A baseline review is copied as a new `reviews` row with `carried_from_review_id` pointing at the original human
+- A baseline review, if there is one, is copied as a new `reviews` row with `carried_from_review_id` pointing at the original human
   review, also from v3 on (never at an earlier copy: `COALESCE(carried_from_review_id, id)` in
   `apps/worker/src/commit.ts`; `apps/worker/test/carryover.test.ts`, v1 -> v2 -> v3). So the UI can show "carried over"
   and the history stays intact.
@@ -95,5 +100,5 @@ value, even if the model now reports something different for it. More limits of 
   (`apps/web/src/lib/polling.ts`). Simple and stateless; latency up to 2 s.
 - **bytea, not object storage.** One system to run and back up; bloats Postgres at scale (README, At 10,000 documents).
 - **Carry-over rule.** Deliberately conservative: when the evidence is ambiguous (several occurrences, none
-  overlapping the new quote) the value goes back to pending. See the known limits in above and in `docs/known-limits.md`.
+  overlapping the new quote) the value goes back to pending. See the known limit above and `docs/known-limits.md`.
 - Retry grants a fresh budget (`attempt_limit = attempt + 3`) rather than resetting counters.

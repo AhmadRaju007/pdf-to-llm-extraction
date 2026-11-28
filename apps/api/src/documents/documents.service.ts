@@ -4,6 +4,7 @@ import {
   describeParseWarning,
   err,
   ERROR_MESSAGES,
+  MAX_ATTEMPTS,
   ok,
   reviewState,
   summariseProgress,
@@ -361,7 +362,7 @@ export class DocumentsService {
 
         const updated = await tx.$queryRaw<{ attempt_limit: number }[]>`
           UPDATE document_versions
-          SET status = 'queued', lease_expires_at = NULL, attempt_limit = attempt + 3,
+          SET status = 'queued', lease_expires_at = NULL, attempt_limit = attempt + ${MAX_ATTEMPTS},
               error_code = NULL, error_message = NULL, updated_at = now()
           WHERE id = ${row.id}::uuid
             AND (status = 'failed' OR (status = 'extracting' AND lease_expires_at < now()))

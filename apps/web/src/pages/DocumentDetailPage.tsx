@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { DetailSkeleton } from '@/components/DetailSkeleton';
 import { DocumentWorkspace } from '@/components/DocumentWorkspace';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/errors';
 import { useDocument } from '@/lib/queries';
@@ -36,7 +37,16 @@ export function DocumentDetailPage() {
   const [searchParams] = useSearchParams();
   const { data, error, isPending, refetch } = useDocument(id, parseVersion(searchParams.get('version')));
 
-  if (error) return <DetailError error={error} onRetry={() => void refetch()} />;
+  if (!data && error) return <DetailError error={error} onRetry={() => void refetch()} />;
   if (isPending || !data) return <DetailSkeleton />;
-  return <DocumentWorkspace key={data.id} data={data} />;
+  return (
+    <>
+      {error ? (
+        <div className="mx-auto mb-4 max-w-6xl">
+          <ErrorState message={describeError(error)} onRetry={() => void refetch()} />
+        </div>
+      ) : null}
+      <DocumentWorkspace key={data.id} data={data} />
+    </>
+  );
 }

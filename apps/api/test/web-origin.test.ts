@@ -59,3 +59,26 @@ describe('throttle config', () => {
     expect([custom.throttleEnabled, custom.throttleLimit, custom.throttleTtlMs]).toEqual([false, 120, 5]);
   });
 });
+
+describe('TRUST_PROXY', () => {
+  it('is undefined when unset or empty', () => {
+    expect(loadConfig({} as NodeJS.ProcessEnv).trustProxy).toBeUndefined();
+    expect(loadConfig({ TRUST_PROXY: '' } as NodeJS.ProcessEnv).trustProxy).toBeUndefined();
+  });
+
+  it('sets Express "trust proxy" when configured and leaves it off otherwise', async () => {
+    const { url, prisma } = await makeDatabase('lomi_test_api_trust_proxy');
+    const trusting = await makeApp({ databaseUrl: url, env: { TRUST_PROXY: 'uniquelocal' } });
+    const plain = await makeApp({ databaseUrl: url });
+    try {
+      const express = (app: TestApp) =>
+        app.app.getHttpAdapter().getInstance() as { get(key: string): unknown };
+      expect(express(trusting).get('trust proxy')).toBeTruthy();
+      expect(express(plain).get('trust proxy')).toBe(false);
+    } finally {
+      await trusting.close();
+      await plain.close();
+      await prisma.$disconnect();
+    }
+  });
+});

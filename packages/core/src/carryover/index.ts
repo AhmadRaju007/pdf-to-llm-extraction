@@ -10,7 +10,7 @@ import { valuesEqual } from '../values/index.js';
  * The baseline is the latest earlier version with status extracted (the caller
  * picks it). "Changed" is computed from evidence and value only, whether or not
  * a review exists. Unchanged if:
- *  (a) both are not_found gaps; or
+ *  (a) both are not_found gaps, unless a reviewer corrected the baseline (then it is became_gap); or
  *  (b) the baseline evidence still occurs in the new text, exactly once or with
  *      one occurrence overlapping the new quote, and the canonical new value
  *      equals the baseline's extracted value or its reviewer-corrected value; or
@@ -91,6 +91,9 @@ export function decideCarryOver(input: CarryOverInput): CarryOverDecision {
 
   // (a) both are not_found gaps.
   if (newGap && baseGap && draft.gapReasonCode === 'not_found' && baseline.gapReasonCode === 'not_found') {
+    if (review?.decision === 'corrected') {
+      return { kind: 'changed', draft, previousValueId: prev, changeReason: 'became_gap' };
+    }
     return {
       kind: 'unchanged',
       draft,

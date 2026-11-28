@@ -208,4 +208,37 @@ describe('loading and error states', () => {
     expect(await screen.findByText('The database is not reachable. Try again in a moment.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
+  describe('a refetch that fails after the page loaded', () => {
+    const OUTAGE = 'The database is not reachable. Try again in a moment.';
+
+    function serveThenFail() {
+      let failing = false;
+      mockApi(() => (failing ? fail(503, 'database_unavailable', OUTAGE) : ok(detail())));
+      return () => {
+        failing = true;
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      };
+    }
+
+    it('a refetch that fails after the page loaded keeps the values on screen and shows the error above them', async () => {
+      const breakApi = serveThenFail();
+      renderAt('/documents/doc-1');
+      await screen.findByRole('button', { name: 'Approve Total' });
+      breakApi();
+      expect(await screen.findByText(OUTAGE)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Approve Total' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    });
+
+    it('text typed in an open review dialog survives a failed refetch', async () => {
+      const breakApi = serveThenFail();
+      renderAt('/documents/doc-1');
+      fireEvent.click(await screen.findByRole('button', { name: 'Correct Total' }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.change(within(dialog).getByLabelText('Corrected value'), { target: { value: '101.00' } });
+      breakApi();
+      expect(await screen.findByText(OUTAGE)).toBeInTheDocument();
+      expect(within(screen.getByRole('dialog')).getByLabelText('Corrected value')).toHaveValue('101.00');
+    });
+  });
 });

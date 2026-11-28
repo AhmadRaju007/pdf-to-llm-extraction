@@ -347,7 +347,7 @@ importers:
         version: 2.2.3
     devDependencies:
       '@types/autocannon':
-        specifier: ^7.12.7
+        specifier: 7.12.7
         version: 7.12.7
       '@types/node':
         specifier: 24.19.4

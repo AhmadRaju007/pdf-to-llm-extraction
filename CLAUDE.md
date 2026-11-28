@@ -25,6 +25,7 @@ packages/
 scripts/    # audit-fixtures (the PDF audit, scripts/lib/audit), make-adversarial, run-live, chaos.sh, load.ts (a workspace package, @lomi/scripts)
 fixtures/   # The given PDFs, documents.json, expected-fields.json; adversarial/ holds the injected PDF
 docs/       # The README's detail pages, and the outputs of the audit, live, chaos and load runs
+deploy/     # Single-VM production override: Caddyfile, prod.env.example, setup-vm.sh (with docker-compose.prod.yml, docs/deploy-oracle.md)
 ```
 
 Stack: NestJS 11 (plain `tsc` build; SWC only under Vitest, for decorators), TypeScript 5.9 strict with `noUncheckedIndexedAccess`, NodeNext ESM, Postgres 17 via Prisma 6, Redis 8 + BullMQ, zod 4, pino, React 19 + Vite 8 + TanStack Query + react-router 7 + Tailwind v4 + shadcn/ui, Vitest 5, oxlint.
@@ -99,4 +100,4 @@ The schema is `packages/db/prisma/schema.prisma`. Apps import the client, the mo
 - The README is a set of verified claims. A change in behaviour updates the matching section or `docs/` page and its "How verified" entry in the same change, and the test counts in `docs/testing.md` when tests are added or removed. Never write that something was verified unless it was run; say "by hand" or "not verified" instead. A known limit that you do not fix goes into `docs/known-limits.md` rather than disappearing.
 - Prefer not writing any unnecessary comments, and when one is required keep it to a single line.
 
-CI (`.github/workflows/ci.yml`) runs on pushes to `master` and on pull requests: Postgres 17 and Redis 8 as services, `LLM_PROVIDER=fake`, no secrets, then `pnpm install --frozen-lockfile` and `turbo run lint`, `typecheck`, `test`, `build`. There is no deployment: `docker compose` on one machine is the target, with no auth, multi-tenancy or TLS.
+CI (`.github/workflows/ci.yml`) runs on pushes to `master` and on pull requests: Postgres 17 and Redis 8 as services, `LLM_PROVIDER=fake`, no secrets, then `pnpm install --frozen-lockfile` and `turbo run lint`, `typecheck`, `test`, `build`. `docker compose` on one machine is the target, with no auth or multi-tenancy. `docker-compose.prod.yml` and `deploy/` add Caddy HTTPS for one VM (`docs/deploy-oracle.md`); that path is not run in CI and is not verified.

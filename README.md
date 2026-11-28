@@ -1,182 +1,156 @@
 # PDF extraction with human review and carry-over
 
-Upload a PDF (invoice, lease or market report). A worker asks an LLM for a fixed set of fields, each with a
-verbatim quote from the document as evidence. A person approves or corrects each value. When a new version of
-the same document is uploaded, values whose evidence and value did not change keep their review; the rest go
-back to pending.
+Upload an invoice, lease or market report. An LLM extracts a fixed set of fields, **each with a verbatim quote as
+evidence**. A person approves or corrects each value. Upload a new version and every value whose evidence and value
+did not change **keeps its review**; the rest go back to pending.
 
-More detail, moved out of this file: [extraction, evidence, carry-over and open decisions](docs/extraction.md),
-[errors](docs/errors.md), [logging](docs/logging.md), [faults, chaos and load](docs/chaos-and-load.md),
-[known limits](docs/known-limits.md), [testing and CI](docs/testing.md).
+![Architecture: web, api, Postgres, Redis, worker, LLM](docs/diagrams/architecture.png)
+
+**At a glance**
+
+- **Postgres owns all state.** Redis only carries wake-up jobs; flush it and the reconciler rebuilds the queue.
+- **Evidence is the product.** A value is kept only if its quote is in the stored text and the value is in its quote.
+  Anything else is a gap with a coded reason, never a guess.
+- **Reviews are append-only.** A correction is a new row; the latest by `seq` wins; carry-over copies it forward.
+- **Worker writes are fenced** by `status = 'extracting' AND attempt = mine`, so a worker that lost its lease
+  writes nothing (three deliberate exceptions, listed in section 4).
+
+| Read next | For |
+|---|---|
+| [docs/extraction.md](docs/extraction.md) | Prompt, evidence and value checks, carry-over rules, open decisions |
+| [docs/chaos-and-load.md](docs/chaos-and-load.md) | Every fault, how it was verified, measured times, load figures |
+| [docs/errors.md](docs/errors.md) · [docs/logging.md](docs/logging.md) | Error codes and HTTP statuses · log events and what is never logged |
+| [docs/known-limits.md](docs/known-limits.md) · [docs/testing.md](docs/testing.md) | Documented limits · test counts and CI |
 
 ## 1. Run it
 
-Prerequisites: Docker. For development also Node 24 (`.nvmrc`) and pnpm 10.33 (`packageManager` in `package.json`).
-
 ```sh
-cp .env.example .env      # then set LLM_API_KEY, or set LLM_PROVIDER=fake to run with no key
-docker compose up
+cp .env.example .env      # set LLM_API_KEY, or LLM_PROVIDER=fake to run with no key
+docker compose up         # web http://localhost:5173 · api http://localhost:3001/health
 ```
 
-`pull_policy: build` in `docker-compose.yml` builds every image from the current source on each `up`, so `--build` is
-not needed (checked on Docker Compose 2.30: a plain `up` ran the build).
+`pull_policy: build` rebuilds every image from source on each `up` (checked on Compose 2.30), so no `--build`.
+Postgres (54329) and Redis (63799) are published on 127.0.0.1 only; web and api are published on every interface and
+have no auth, so run this on a network you trust. `migrate` seeds v1 of the three fixtures and the
+worker extracts them at once.
 
-| What | URL |
-|---|---|
-| Web | http://localhost:5173 |
-| API | http://localhost:3001 (`GET /health`) |
+**What to click first:** open the invoice → approve the 5 values → upload `fixtures/documents/invoice-001.v2.pdf` as
+a new version → the summary reads "2 changed since v1, 3 carried over" (due date and total pending again).
 
-The defaults avoid 3000, 5432, 6379 and 8080, which were busy on the build machine. All are overridable: `WEB_PORT`,
-`API_PORT`, `POSTGRES_PORT` (54329), `REDIS_PORT` (63799). Postgres and Redis are published on 127.0.0.1 only.
-`VITE_API_URL` is a build argument of the web image, so a changed `API_PORT` reaches the web app on the next `up`.
-`migrate` runs `prisma migrate deploy` and an insert-only seed of v1 of the three fixture documents, then exits; the
-worker extracts them as soon as it is up.
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` · `LLM_API_KEY` · `LLM_MODEL` | `anthropic` · none · `claude-opus-5-5` | Also `openai`, `google`, `fake` (canned answers, no key) |
+| `WORKER_CONCURRENCY` | 4 | Jobs per worker |
+| `MAX_DOCUMENT_CHARS` | 200000 | Longer text fails `document_too_long` before any model call |
+| `THROTTLE_LIMIT` per `THROTTLE_TTL_MS` | 120 per 60 s | Uploads and reviews (three POST routes; Retry is not throttled), per client IP; `THROTTLE_ENABLED=false` turns it off |
 
-### What to click first
-
-1. Open the invoice and approve the 5 values.
-2. Upload `fixtures/documents/invoice-001.v2.pdf` as a new version.
-3. When it finishes, the summary reads "2 changed since v1, 3 carried over". Due date and total are pending again;
-   the other three keep their approval, shown as carried over.
-
-Checked in a browser on a clean stack (fake provider) and in headless Chromium at 1280 and 390 px. There is no browser
-test suite in the repo or in CI.
-
-### Provider and limits
-
-| Variable | Meaning |
-|---|---|
-| `LLM_PROVIDER` | `anthropic` (default), `openai`, `google`, `fake` (canned answers keyed to the fixtures, no key) |
-| `LLM_API_KEY`, `LLM_MODEL` | One key for whichever SDK is chosen; model optional for anthropic (default `claude-opus-5-5`) |
-| `WORKER_CONCURRENCY` | Jobs per worker, default 4 |
-| `MAX_DOCUMENT_CHARS` | Parsed text over this fails with `document_too_long` before any model call (default 200000) |
-| `THROTTLE_ENABLED`, `THROTTLE_LIMIT`, `THROTTLE_TTL_MS` | The three POST routes, per client IP: 120 a minute by default |
-
-A bad LLM config does not stop the worker from booting: each job fails with `llm_not_configured` and says what to set.
-After fixing `.env`, run `docker compose up -d worker` (`restart` does not reload `.env`); the failed versions are
-requeued on that boot.
-
-Dev loop: `pnpm install`, `pnpm infra:up` (Postgres and Redis only), `pnpm check` (lint, typecheck, test, build, as CI).
+A bad LLM config never stops the worker: each job fails `llm_not_configured` and says what to set. That covers a
+missing key or model and one the provider rejects (HTTP 401, 403, 404). Fix `.env`, then
+`docker compose up -d worker` (`restart` does not reload `.env`); the worker requeues those documents on boot. Dev loop: `pnpm install`, `pnpm infra:up`,
+`pnpm check` (lint, typecheck, test, build, as CI).
 
 ## 2. Layout and why
 
-| Path | Role |
-|---|---|
-| `apps/api` | NestJS HTTP API: upload, list, detail, review, retry, health. Writes versions and reviews, enqueues wake-ups, runs its own lease sweep |
-| `apps/worker` | BullMQ worker: claim, parse, call the LLM, commit. Also the reconciler and the lease sweep |
-| `apps/web` | React + Vite SPA: list, detail with each value beside its highlighted quote, review dialog, version upload |
-| `packages/core` | Pure logic, no I/O, also imported by the browser: field registry, evidence matcher, value canonicalisers, carry-over, error codes, zod contracts, queue constants. The rules api, worker and web must agree on live here once |
-| `packages/db` | Prisma schema, SQL migrations (CHECKs, the reviews trigger), seed, lease-sweep SQL |
-| `packages/extraction` | PDF parsing (`unpdf`), prompt, output schema, the four LLM adapters |
-| `packages/logger` | The pino wrapper every service logs through ([logging](docs/logging.md)) |
-| `scripts` | `audit-fixtures` (the PDF audit, `scripts/lib/audit`: only scripts use it, so it moved here from `packages/extraction` in Step 10), `make-adversarial`, `run-live`, `chaos.sh`, `load.ts` |
-| `fixtures` | The four PDFs, `documents.json`, `expected-fields.json`; `adversarial/` holds the injected PDF and is never seeded |
+```
+apps/api              NestJS: upload, list, detail, review, retry, health; enqueues; runs a lease sweep
+apps/worker           BullMQ: claim → parse → LLM → evidence check → commit; reconciler; lease sweep
+apps/web              React SPA: list, value beside its highlighted quote, review dialog, version upload
+packages/core         Pure rules shared by api, worker and browser: evidence, values, carry-over, errors, contracts
+packages/db           Prisma schema, hand-written SQL constraints and the reviews trigger, seed, sweep SQL
+packages/extraction   PDF parsing (unpdf), prompt, output schema, four LLM adapters
+packages/logger       The one pino wrapper (docs/logging.md)
+scripts               chaos.sh, load.ts, run-live, make-adversarial, audit-fixtures (+ lib/audit, the PDF audit)
+fixtures              The given PDFs and expected fields; adversarial/ is never seeded
+```
 
-Why: the evidence and carry-over rules must give the same answer in the worker that writes values, the API that
-checks corrections and the browser that explains them, so they live once in `packages/core` with no I/O.
+**Why:** the worker that writes a value, the API that checks a correction and the browser that explains a gap must
+apply the same rule, so each rule lives once in `packages/core`, which has no I/O.
+
+![One upload, end to end](docs/diagrams/pipeline.png)
 
 ## 3. Data model and why
 
-| Table | Holds |
+![Database schema](docs/diagrams/schema.png)
+
+| Rule | Where it is enforced |
 |---|---|
-| `documents` | One row per logical document; `current_version` |
-| `document_versions` | One row per upload: `file_bytes` (bytea), `file_sha256`, `parsed_text`, `warnings`, `status` (queued, extracting, extracted, failed, superseded), `attempt`, `attempt_limit`, `lease_expires_at`, last error |
-| `extraction_runs` | One row per attempt: provider, model, prompt version, the request, the raw response, error, `duration_ms` |
-| `extracted_values` | One row per (version, field): value, evidence, offsets, gap reason, `previous_value_id`, `change_reason` |
-| `reviews` | Append-only decisions: `approved` or `corrected`, `corrected_value`, `note`, `carried_from_review_id` |
+| A value is a value with evidence and `0 <= start < end` offsets, or a gap with a reason | SQL CHECK |
+| A correction has a `corrected_value`, an approval has none | SQL CHECK |
+| `extracting` needs a lease, `failed` an error code, `attempt <= attempt_limit` | SQL CHECK |
+| One version number per document, one value per field, one run per attempt | SQL UNIQUE |
+| `reviews` is never updated or deleted | trigger |
+| `attempt` only counts up (the claim is the only increment; Retry raises `attempt_limit`) | code |
 
-Enforced in SQL, not only in code (`packages/db/prisma/migrations/*/migration.sql`, probed in
-`db/test/migration.test.ts`):
+All probed in `packages/db/test/migration.test.ts`. **Why:**
 
-- A value row is a value or a gap with a reason; a found value carries evidence and `0 <= start < end` offsets.
-- A correction has a `corrected_value`, an approval has none. `extracting` requires a lease, `failed` an error code,
-  `attempt <= attempt_limit`.
-- Unique on (document, version), (version, field) and (version, attempt). `reviews` has a trigger that raises on UPDATE
-  or DELETE: a correction is a new row, the current state of a value is its latest review by `seq`.
-
-Why: the parsed text is stored per version and evidence offsets point into it, so a parser upgrade cannot move an old
-highlight. The extracted value is never overwritten, so the model output, the correction and the history all stay. PDF
-bytes in bytea keep one system to back up (10 MB cap). `file_sha256` makes an upload of the current version's bytes
-return that version with 200 and write nothing, checked under the same `FOR UPDATE` as the version insert (20
-concurrent identical uploads make one version, `api/test/behaviour.test.ts`). A review equal to the latest one writes
-no row. `attempt` only counts up (by code: the claim is the only write that increments it); retry raises
-`attempt_limit` instead, so every attempt keeps its run row.
+- **Parsed text stored per version** → evidence offsets point into it, so a parser upgrade cannot move an old highlight.
+- **Corrections as new rows** → the model output, the correction and the history all survive.
+- **PDF bytes in bytea** (10 MB cap) → one system to back up.
+- **`file_sha256`** → uploading the current version's bytes again returns it with 200 and writes nothing, decided under
+  the same row lock as the insert (20 concurrent identical uploads make one version). A review equal to the latest one
+  writes no row either, unless the latest one was carried over: approving that is recorded as a new decision.
 
 ## 4. Redis vs Postgres
 
-Postgres owns all state. Redis only carries wake-up jobs and is disposable: no volume, no persistence, `noeviction`.
+![Version lifecycle](docs/diagrams/lifecycle.png)
 
-- The job id is `extract-<versionId>-<attempt>`, so a duplicate enqueue is ignored. An enqueue that fails at upload is
-  swallowed: the upload still returns 202 and the reconciler picks the row up.
-- The reconciler re-adds a job for every `queued` row with attempts left, oldest first, in keyset pages of
-  `RECONCILE_BATCH_SIZE` (500). After `FLUSHALL` the next pass restores the queue (`worker/test/reconcile.test.ts`).
-  Each successful pass touches a heartbeat file, and the worker's compose healthcheck fails when it is older than
-  30 s (by hand: a frozen worker turned unhealthy within a minute and healthy 6 s after it resumed).
-- The claim is one guarded UPDATE (`queued -> extracting`, `attempt + 1`, a 30 s lease on the database clock) that
-  inserts the run row in the same transaction (`apps/worker/src/claim.ts`). The lease is extended every 10 s.
-- Fencing: every worker write to a version or its run row carries `status = 'extracting' AND attempt = mine`, so a
-  worker that lost its lease writes nothing. Three writes are deliberately not fenced that way: `requeueNotConfigured`
-  at boot (no attempt owns the row), `closeSupersededRun` (touches only the run of a superseded version) and the
-  sweep (lease expiry is its fence).
-- Commit is one transaction under `SELECT ... FOR UPDATE` on the document row: values, carried reviews and the status
-  change together (`apps/worker/src/commit.ts`).
-- The lease sweep (`packages/db/src/sweep.ts`, `FOR UPDATE SKIP LOCKED`) runs every 5 s in both the worker and the API,
-  so a stuck row recovers with no worker alive: expired lease -> `queued`, or `failed` at the attempt limit.
-- A transient LLM error requeues with a delay of 2 s x attempt. The delayed job is added before the row is released,
-  so a reconcile pass cannot add the same job id without the delay (`worker/test/errors.test.ts`).
+| Concern | How |
+|---|---|
+| Duplicate jobs | Job id `extract-<versionId>-<attempt>`; BullMQ ignores a second add |
+| Redis lost or flushed | Reconciler re-adds queued rows every 5 s, oldest first, in pages of `RECONCILE_BATCH_SIZE` (500) |
+| Redis down at upload | Enqueue failure is swallowed; upload still answers 202; the reconciler catches up |
+| Two workers, one row | Claim is one guarded UPDATE: `queued → extracting`, `attempt + 1`, 30 s lease on the database clock, run row in the same transaction |
+| A worker that lost its lease | Every write is fenced on `status` and `attempt`. Three are not, by design: `requeueNotConfigured` at boot (no attempt owns the row), `closeSupersededRun` (touches only the run of a superseded version) and the sweep (lease expiry is its fence) |
+| A crashed worker | Lease sweep in **both** worker and API (`FOR UPDATE SKIP LOCKED`): expired → `queued`, or `failed` at the limit |
+| Partial commit | One transaction under `SELECT … FOR UPDATE` on the document: values, carried reviews, status |
+| Retry storm | Delay 2 s × attempt; the delayed job is added *before* the row is released, so a reconcile pass cannot skip it |
+| A review during the next version's commit | The review locks its value row `FOR NO KEY UPDATE`, which the commit's foreign-key check does not wait for, so the two cannot deadlock (`api/test/behaviour.test.ts`) |
+| A hung worker | Each reconcile pass touches a heartbeat file; the compose healthcheck fails past 30 s (by hand: frozen → unhealthy in under a minute, healthy 6 s after resuming) |
 
 ## 5. Try to break it
 
-The full table, with how each row was verified and the measured times, and the load test are in
-[docs/chaos-and-load.md](docs/chaos-and-load.md). `scripts/chaos.sh` and `scripts/load.ts` run on the fake provider
-only and check five SQL invariants after every scenario (nothing stuck queued or extracting, no duplicate values or
-runs, runs equal attempts, every extracted version complete, no open run on a settled version).
+`scripts/chaos.sh` and `scripts/load.ts` run on the fake provider only and check five SQL invariants after every
+scenario. Full table with how each row was verified: [docs/chaos-and-load.md](docs/chaos-and-load.md).
 
-| Fault | What happens |
+| Fault | Outcome |
 |---|---|
-| Worker SIGKILL mid-extraction | Lease expires after 30 s, the sweep requeues, another claim extracts it (chaos: 41 s, attempt 2) |
-| Redis `FLUSHALL`, worker running or restarted | The next reconcile pass re-adds the jobs (chaos: 17 s and 21 s) |
-| v2 uploaded while v1 extracts | v1 `superseded`, its run closed in the same transaction, its worker fenced out; v2 extracts |
-| Double retry, double review, 20 identical uploads | One 202 and one 409; one review row; one new version |
-| SIGTERM on the worker | Released to `queued` while attempts remain, else `attempts_exhausted` with Retry |
-| Redis down during upload | 202 anyway; drained 7.9 s after Redis returned (load scenario 5) |
-| Postgres down | 503 `database_unavailable`, no stack in the body; the page keeps polling with a backoff up to 30 s (`polling.test.ts`; not tried in a browser) |
-| LLM transient, permanent, timeout, bad config | Retry with delay then `attempts_exhausted`; `llm_permanent` at once; 60 s call and 180 s job limits; `llm_not_configured` |
-| Parsed text over `MAX_DOCUMENT_CHARS` | `document_too_long` naming the length and the limit, no model call |
-| A flood of POSTs | 429 `rate_limited` with `Retry-After` |
-| Instructions hidden in the PDF | Parse warning shown with the hidden line; the live model kept the visible total (5230.29, not 9999.00) |
+| Worker SIGKILL mid-extraction | Lease expires, sweep requeues, attempt 2 extracts (chaos: 41 s) |
+| Redis `FLUSHALL`, worker running / restarted | Next reconcile pass re-adds the jobs (17 s / 21 s) |
+| v2 uploaded while v1 extracts | v1 `superseded` in the same transaction, its worker fenced out, v2 extracts |
+| Double retry · double review · 20 identical uploads | One 202 + one 409 · one review row · one new version |
+| SIGTERM on the worker | Released to `queued`, or `attempts_exhausted` with Retry on the last attempt |
+| Redis down during 50 uploads | All 202; drained 7.9 s after Redis returned |
+| Postgres down | 503 `database_unavailable`, no stack; the page backs off up to 30 s (unit-tested, not tried in a browser) |
+| LLM transient · permanent · slow · misconfigured | Retry then `attempts_exhausted` · fail at once · 60 s call / 180 s job · `llm_not_configured` |
+| Text over `MAX_DOCUMENT_CHARS` · a flood of POSTs | `document_too_long`, no model call · 429 `rate_limited` with `Retry-After` |
+| Instructions hidden in the PDF | Warning shown with the hidden line; in one live run (prompt `extract-v1`, not repeated on `extract-v2`) the model kept 5230.29, not 9999.00 |
 
-The chaos and load figures were measured before Step 10 and not rerun after it; start `lomiv` with
-`THROTTLE_ENABLED=false` to rerun them.
+Chaos and load figures predate Step 10 and were not rerun; start `lomiv` with `THROTTLE_ENABLED=false` to rerun them.
 
 ## 6. What was cut
 
-- **Chunking and long documents.** One request per document keeps every quote checkable against one stored text;
-  over `MAX_DOCUMENT_CHARS` the version fails visibly instead.
-- **Auth and reviewer identity.** The target is `docker compose` on one machine; a review row records what was decided,
-  not who decided it.
-- **Delete.** Reviews are append-only and versions are history; a delete endpoint would need a retention design first.
-- **OCR.** A scan with no text layer fails with `parse_failed` and says to upload a text-based PDF.
-- **In-page PDF rendering.** The detail page shows the stored parsed text, which is what the evidence offsets point
-  into; a rendered page would need a second mapping from text to page coordinates.
-- **SSE.** Polling every 2 s while something is in flight is enough for one machine (see section 7).
-- **Live runs of the OpenAI and Google adapters.** They are tested against stubbed SDK transports only; only
-  Anthropic ran live (`docs/live-run.md`).
-- Also not done: deployment, multi-tenancy, TLS, image slimming (api about 710 MB), pagination, timestamps and a
-  favicon in the UI, metrics. Limits that are documented but not fixed are in
-  [docs/known-limits.md](docs/known-limits.md).
+| Cut | Why |
+|---|---|
+| Chunking, long documents | One request per document keeps every quote checkable against one stored text; over the limit fails visibly |
+| Auth, reviewer identity | Target is one machine; a review records what was decided, not who |
+| Delete | Reviews are append-only and versions are history; needs a retention design first |
+| OCR | A scan fails `parse_failed` and says to upload a text-based PDF |
+| In-page PDF rendering | Evidence offsets point into the parsed text; a rendered page needs a text-to-coordinates map |
+| SSE | Polling every 2 s while something is in flight is enough for one machine |
+| Live OpenAI and Google runs | Tested against stubbed SDK transports only; only Anthropic ran live (`docs/live-run.md`) |
+
+Also not done: auth, multi-tenancy, image slimming (api ≈ 710 MB), pagination, timestamps, favicon, metrics. A
+single-VM deploy with Caddy HTTPS exists as a compose override ([docs/deploy-oracle.md](docs/deploy-oracle.md)); it
+is not verified. Everything known but unfixed: [docs/known-limits.md](docs/known-limits.md).
 
 ## 7. At 10,000 documents
 
-- Move PDF bytes to object storage and keep only a key and sha256 in Postgres.
-- Replace the reconciler's scan of queued rows with an outbox table drained by the worker, or LISTEN/NOTIFY on insert,
-  so a pass costs the new rows rather than every queued one.
-- Paginate and filter `GET /documents` (it returns the whole list today) with keyset pagination and an index for the
-  sort and status filter.
-- Partition or age out `extraction_runs`: it stores the full request and raw response per attempt.
-- Run several worker replicas (claim and fencing already allow it) and tune `WORKER_CONCURRENCY` against the
-  provider's rate limits; add per-provider backoff on 429 and a budget cap.
-- Move throttling counters to Redis so several API replicas share them.
-- Replace polling with server-sent events once the number of open tabs grows.
-- Read replicas for list and detail reads; the commit transaction stays on the primary.
-- Metrics and alerts (queue depth, oldest queued row, lease expiries) and a real log pipeline.
+- PDF bytes to object storage; keep the key and sha256 in Postgres.
+- Replace the reconciler's scan with an outbox table or LISTEN/NOTIFY, so a pass costs the new rows, not every queued one.
+- Keyset pagination and filters on `GET /documents`, with an index for the sort and status filter.
+- Partition or age out `extraction_runs` (full request and response per attempt).
+- Several worker replicas (claim and fencing allow it); tune concurrency to provider rate limits; backoff on 429 and a
+  budget cap.
+- Throttle counters in Redis so API replicas share them.
+- Server-sent events instead of polling; read replicas for list and detail; metrics and alerts on queue depth, oldest
+  queued row and lease expiries.

@@ -2,7 +2,7 @@ import { createAnthropicExtractor } from './anthropic.js';
 import { createFakeExtractor, fakeOptionsFromEnv } from './fake.js';
 import { createGoogleExtractor } from './google.js';
 import { createOpenAiExtractor } from './openai.js';
-import { notConfiguredError } from './shared.js';
+import { FIX_ENV_AND_RESTART, notConfiguredError } from './shared.js';
 import type { LlmError, LlmExtractor, LlmProviderName } from './types.js';
 
 export const DEFAULT_PROVIDER: LlmProviderName = 'anthropic';
@@ -32,7 +32,7 @@ export function readLlmConfig(env: Env): { ok: true; config: LlmConfig } | { ok:
     return {
       ok: false,
       error: notConfiguredError(
-        `LLM_PROVIDER "${raw}" is not supported. Use one of: ${PROVIDERS.join(', ')}. Fix the setting, then run \`docker compose up -d worker\` (a restart does not reload .env); failed documents are retried automatically.`,
+        `LLM_PROVIDER "${raw}" is not supported. Use one of: ${PROVIDERS.join(', ')}. Fix the setting, then ${FIX_ENV_AND_RESTART}`,
       ),
     };
   }
@@ -44,7 +44,7 @@ export function readLlmConfig(env: Env): { ok: true; config: LlmConfig } | { ok:
     return {
       ok: false,
       error: notConfiguredError(
-        `LLM_API_KEY is not set for provider "${provider}". Set it, then run \`docker compose up -d worker\` (a restart does not reload .env); failed documents are retried automatically.`,
+        `LLM_API_KEY is not set for provider "${provider}". Set it, then ${FIX_ENV_AND_RESTART}`,
       ),
     };
   }
@@ -53,7 +53,7 @@ export function readLlmConfig(env: Env): { ok: true; config: LlmConfig } | { ok:
     return {
       ok: false,
       error: notConfiguredError(
-        `LLM_MODEL is required for provider "${provider}". Set it, then run \`docker compose up -d worker\` (a restart does not reload .env); failed documents are retried automatically.`,
+        `LLM_MODEL is required for provider "${provider}". Set it, then ${FIX_ENV_AND_RESTART}`,
       ),
     };
   }

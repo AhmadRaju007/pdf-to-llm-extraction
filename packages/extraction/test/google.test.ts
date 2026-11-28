@@ -191,8 +191,7 @@ describe('createGoogleExtractor', () => {
       [503, 'transient', 'llm_transient'],
       [500, 'transient', 'llm_transient'],
       [400, 'permanent', 'llm_permanent'],
-      [401, 'permanent', 'llm_permanent'],
-      [403, 'permanent', 'llm_permanent'],
+      [422, 'permanent', 'llm_permanent'],
     ])('HTTP %i -> %s', async (status, kind, code) => {
       const result = await extractWith(async () => {
         throw apiError(status);
@@ -204,6 +203,47 @@ describe('createGoogleExtractor', () => {
       expect(result.error.status).toBe(status);
       expect(result.call.request).not.toBeNull();
       expect(result.call.rawResponse).toBeNull();
+    });
+
+    const invalidKeyBody = JSON.stringify({
+      error: {
+        code: 400,
+        message: 'API key not valid. Please pass a valid API key.',
+        status: 'INVALID_ARGUMENT',
+        details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'API_KEY_INVALID' }],
+      },
+    });
+
+    it.each([[401], [403], [400]])(
+      'a rejected API key (%i) fails as llm_not_configured and says to fix LLM_API_KEY and run docker compose up -d worker',
+      async (status) => {
+        const result = await extractWith(async () => {
+          throw apiError(status, status === 400 ? invalidKeyBody : 'denied');
+        });
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status });
+        expect(result.error.message).toContain('LLM_API_KEY');
+        expect(result.error.message).toContain('docker compose up -d worker');
+        expect(result.error.message).not.toContain(KEY);
+      },
+    );
+
+    it('a 400 that is not about the key stays llm_permanent', async () => {
+      const body = JSON.stringify({ error: { code: 400, message: 'bad schema', details: [{ reason: 'OTHER' }] } });
+      const result = await extractWith(async () => {
+        throw apiError(400, body);
+      });
+      expect(!result.ok && result.error).toMatchObject({ kind: 'permanent', code: 'llm_permanent', status: 400 });
+    });
+
+    it('an unknown model (404) fails as llm_not_configured and names the model', async () => {
+      const result = await extractWith(async () => {
+        throw apiError(404, 'models/gemini-test is not found');
+      });
+      expect(!result.ok && result.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status: 404 });
+      expect(!result.ok && result.error.message).toContain('"gemini-test"');
+      expect(!result.ok && result.error.message).toContain('LLM_MODEL');
     });
 
     it('the job signal aborting -> transient aborted', async () => {

@@ -35,7 +35,8 @@ export class ValuesService {
 
     try {
       const outcome = await this.prisma.client.$transaction(async (tx): Promise<Outcome> => {
-        await tx.$queryRaw`SELECT id FROM extracted_values WHERE id = ${valueId}::uuid FOR UPDATE`;
+        // NO KEY UPDATE: FOR UPDATE would deadlock with the worker's commit, whose inserts take KEY SHARE on this row.
+        await tx.$queryRaw`SELECT id FROM extracted_values WHERE id = ${valueId}::uuid FOR NO KEY UPDATE`;
         const value = await tx.extractedValue.findUnique({
           where: { id: valueId },
           select: {
@@ -90,10 +91,11 @@ export class ValuesService {
         const latest = await tx.review.findFirst({
           where: { valueId },
           orderBy: { seq: 'desc' },
-          select: { decision: true, correctedValue: true, note: true },
+          select: { decision: true, correctedValue: true, note: true, carriedFromReviewId: true },
         });
         const isRepeat =
           latest !== null &&
+          latest.carriedFromReviewId === null &&
           latest.decision === input.decision &&
           latest.correctedValue === correctedValue &&
           latest.note === note;

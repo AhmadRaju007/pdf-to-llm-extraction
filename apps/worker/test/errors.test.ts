@@ -148,6 +148,24 @@ describe('error handling', () => {
     expect((await runsOf(h.prisma, id)).length).toBe(1);
   });
 
+  it('a key the provider rejects (HTTP 401) fails at once with llm_not_configured and the fix-the-config message', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const message = 'stub: the model provider rejected the API key (HTTP 401). Check LLM_API_KEY.';
+    const rejected: ExtractionResult = {
+      ok: false,
+      error: { kind: 'not_configured', code: 'llm_not_configured', status: 401, message },
+      call: { provider: 'fake', model: 'stub-model', request: { sent: true }, rawResponse: null },
+    };
+    const stub = createStub({ onCall: () => rejected });
+    const outcome = await h.runtime({ extractor: stub }).processVersion(id);
+
+    expect(outcome).toBe('failed');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', attempt: 1, errorCode: 'llm_not_configured', errorMessage: message });
+    expect((await runsOf(h.prisma, id)).map((run) => run.errorCode)).toEqual(['llm_not_configured']);
+    expect(stub.calls).toHaveLength(1);
+  });
+
   it('bytes that are not a PDF fail with parse_failed and never reach the model', async () => {
     const id = await seedInvoiceV1(h.prisma);
     await h.prisma.documentVersion.update({

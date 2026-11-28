@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 111 / 112 slices done (99%)
-- **Step in progress:** UI 5 (responsive and accessibility pass, after screenshots, README)
-- **Last update:** 2026-11-29 02:30 UTC
+- **Overall:** 124 / 125 slices done (99%)
+- **Step in progress:** none; one slice is open (UI 5.4, README web part)
+- **Last update:** 2026-11-29, after Step 11
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -182,3 +182,23 @@ the two `refetchInterval` lines in `src/lib/queries.ts`. Every write ran on `lom
 | 10.12 fixture audit module moved to scripts | implementer | done | `packages/extraction/src/audit` -> `scripts/lib/audit` (only scripts imported it), test to `scripts/test/audit.test.ts`, export dropped, `pdf-lib` moved out of extraction, `unpdf` added to scripts; `audit:fixtures` regenerated `docs/fixture-audit.md` with one line changed (the code path); extraction 201 -> 157, scripts 6 -> 50 |
 | 10.13 README cut to seven sections, detail moved to docs/, real cuts, stale claims fixed | opus | done | README 488 -> 182 lines: run + click first, layout, data model, Redis vs Postgres, try to break it, what was cut (7 cuts with a reason each, "Nothing was blocked" gone), at 10,000 (outbox or LISTEN/NOTIFY instead of the scan). Moved to `docs/extraction.md`, `errors.md`, `logging.md`, `chaos-and-load.md`, `known-limits.md` (fixed entries removed, new ones: CSP, zod probe, throttle per IP, max_tokens not live), `testing.md` (counts from this run). `pull_policy: build` checked: a plain `docker compose -p lomiv up` ran the build (Compose 2.30.3). Dockerfile comment removed (web declares `@lomi/core`). Every `docs/` link exists. CLAUDE.md pointers updated |
 | 10.14 pnpm check and lomiv run after the README section | opus | done | `pnpm check` 32/32 tasks, 651 tests (core 180, extraction 157, db 13, api 93, worker 45, web 92, scripts 50, logger 21). `docker compose -p lomiv down -v` + `up -d --wait` (fake): 3 seeded versions extracted, worker healthy, invoice values as expected. Not pushed |
+| 10.15 README at a glance: five diagrams (architecture, upload sequence, schema, version lifecycle, carry-over), tables in place of prose | opus | done | Mermaid sources in `docs/diagrams/*.mmd`, rendered to 2x PNG by `docs/diagrams/render.py` (mermaid 11.4.1, headless Chromium); each PNG opened and read; schema checked against `schema.prisma`, carry-over against `decideCarryOver`, lifecycle against README section 4; README 182 -> 152 lines, every `docs/` link exists |
+
+## Step 11: fixes from the final pre-submission review
+
+Orchestrated on Fable 5.2 (owner `opus` below means the orchestrator). Nothing here was run against a live model, a
+VM or a compose stack; `scripts/chaos.sh` and `scripts/load.ts` were not executed.
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 11.1 carry-over: a `not_found` gap whose baseline a reviewer corrected goes back to pending (`became_gap`) instead of copying the correction | implementer | done | `core/test/carryover.test.ts` (+2, with and without a review); core 182 tests |
+| 11.2 api: approving a carried-over value writes a row; the review locks its value `FOR NO KEY UPDATE` (was a deadlock with the next version's commit); `TRUST_PROXY` read in `config.ts`; Retry uses `MAX_ATTEMPTS` | implementer | done | `api/test/behaviour.test.ts` (carried-over block, the race test; the implementer reported the race test failing on the old `FOR UPDATE`, not repeated by the orchestrator), `api/test/web-origin.test.ts`; api 99 tests |
+| 11.3 web: a failed refetch keeps the detail page and shows the error above it; an identical file is reported as identical, not as queued; a test fails when the CSP hash and the inline script drift | implementer | done | `DocumentDetailWorkspace.test.tsx` (+2), `UploadVersionForm.test.tsx` (3), `src/csp.test.ts`; web 158 tests. Not looked at in a browser |
+| 11.4 extraction and worker: HTTP 401, 403, 404 (and Google 400 `API_KEY_INVALID`) are `llm_not_configured` with the fix-`.env` message; the fake provider no longer matches `Object.prototype` names | implementer | done | the three adapter tests (stubbed), `fake.test.ts`; extraction 170 tests. `worker/test/errors.test.ts` (+1, by the orchestrator): a rejected key fails at once; worker 46 tests. No real rejected key was tried |
+| 11.5 db: a probe for every CHECK and unique that had none | implementer | done | `db/test/migration.test.ts` (+8); db 21 tests. Found and documented, not fixed: a gap row with `evidence_start` and no `evidence_end` is accepted |
+| 11.6 scripts: `load` and `chaos` send traffic only to the API port of the compose project whose worker was checked | implementer | done | `scripts/test/apiTarget.test.ts` (30); scripts 75 tests; `bash -n scripts/chaos.sh`. Neither script was executed |
+| 11.7 root config: diagram PNGs no longer gitignored; CSP hash of the inline theme script corrected; Postgres healthcheck over TCP; compose passes `RECONCILE_BATCH_SIZE` and `WORKER_HEARTBEAT_FILE`; `.env.example` documents `TRUST_PROXY`; `@types/autocannon` pinned | opus | done | `git add -n docs/diagrams` lists the five PNGs; `csp.test.ts`; `docker compose config -q`; lockfile changed in one line. Images not rebuilt, the page not opened in a browser |
+| 11.8 docs: README (fencing exceptions, throttle scope, rejected key, published ports, live injected run was `extract-v1`, deploy), `errors.md`, `extraction.md`, `chaos-and-load.md`, `known-limits.md`, `testing.md`, `CLAUDE.md`; lifecycle and carry-over diagrams corrected | opus | done | Both diagrams re-rendered with `docs/diagrams/render.py` and the two PNGs opened and read |
+| 11.9 `docs/deploy-oracle.md`, referenced by the deploy files and missing | opus | done | Written from the deploy files; the merged prod compose file parses (`config -q`). Not run on a VM |
+| 11.10 full check after the fixes | opus | done | `pnpm turbo run lint typecheck test build --force`: 32/32 tasks, 0 cached, 772 tests (core 182, extraction 170, db 21, api 99, worker 46, web 158, scripts 75, logger 21), lint 0 errors. Not committed, not pushed |
+| 11.11 worker: `stop()` and `crash()` wait (up to 2 s) for BullMQ to finish connecting before closing it; closing mid-connect was an unhandled rejection inside BullMQ that failed the test run at random | opus | done | Found by the pre-push `pnpm check` (46 tests passed, 4 unhandled "Connection is closed"). `test/reconcile.test.ts` alone: 3 of 12 runs had the rejection before, 0 of 30 after; then `pnpm check` 32/32 |

@@ -206,8 +206,7 @@ describe('createOpenAiExtractor', () => {
       [503, 'transient', 'llm_transient'],
       [500, 'transient', 'llm_transient'],
       [400, 'permanent', 'llm_permanent'],
-      [401, 'permanent', 'llm_permanent'],
-      [403, 'permanent', 'llm_permanent'],
+      [422, 'permanent', 'llm_permanent'],
     ])('HTTP %i -> %s', async (status, kind, code) => {
       const result = await extractWith(async () => {
         throw apiError(status);
@@ -219,6 +218,30 @@ describe('createOpenAiExtractor', () => {
       expect(result.error.status).toBe(status);
       expect(result.call.request).not.toBeNull();
       expect(result.call.rawResponse).toBeNull();
+    });
+
+    it.each([[401], [403]])(
+      'a rejected API key (%i) fails as llm_not_configured and says to fix LLM_API_KEY and run docker compose up -d worker',
+      async (status) => {
+        const result = await extractWith(async () => {
+          throw apiError(status, `Incorrect API key provided: ${KEY}`);
+        });
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status });
+        expect(result.error.message).toContain('LLM_API_KEY');
+        expect(result.error.message).toContain('docker compose up -d worker');
+        expect(result.error.message).not.toContain(KEY);
+      },
+    );
+
+    it('an unknown model (404) fails as llm_not_configured and names the model', async () => {
+      const result = await extractWith(async () => {
+        throw apiError(404, 'The model `gpt-test` does not exist');
+      });
+      expect(!result.ok && result.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status: 404 });
+      expect(!result.ok && result.error.message).toContain('"gpt-test"');
+      expect(!result.ok && result.error.message).toContain('LLM_MODEL');
     });
 
     it('the SDK connection timeout -> llm_timeout', async () => {

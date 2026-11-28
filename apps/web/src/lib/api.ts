@@ -70,17 +70,27 @@ async function parse<T>(response: Response): Promise<T> {
   });
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiFetchWithStatus<T>(path: string, init?: RequestInit): Promise<{ data: T; httpStatus: number }> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, init);
   } catch (error) {
     throw unreachable(error);
   }
-  return parse<T>(response);
+  const data = await parse<T>(response);
+  return { data, httpStatus: response.status };
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const { data } = await apiFetchWithStatus<T>(path, init);
+  return data;
 }
 
 export function apiUpload<T>(path: string, formData: FormData, init?: RequestInit): Promise<T> {
   // No Content-Type header: the browser sets the multipart boundary itself.
   return apiFetch<T>(path, { ...init, method: init?.method ?? 'POST', body: formData });
+}
+
+export function apiUploadWithStatus<T>(path: string, formData: FormData) {
+  return apiFetchWithStatus<T>(path, { method: 'POST', body: formData });
 }

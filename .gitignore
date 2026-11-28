@@ -5,6 +5,8 @@ coverage/
 .turbo/
 docs/screenshots
 *.png
+# the README diagrams are rendered PNGs and must ship
+!docs/diagrams/*.png
 *.tsbuildinfo
 .DS_Store
 

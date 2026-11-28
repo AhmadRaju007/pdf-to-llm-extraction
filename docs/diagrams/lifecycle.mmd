@@ -1,0 +1,13 @@
+stateDiagram-v2
+  direction LR
+  [*] --> queued: upload
+  queued --> extracting: claim (attempt + 1, 30 s lease)
+  extracting --> extracted: commit
+  extracting --> queued: transient error (delay 2 s x attempt),<br/>lease expired, SIGTERM (attempts left)
+  extracting --> failed: parse_failed, document_too_long, llm_not_configured,<br/>llm_permanent, llm_refusal, llm_truncated, llm_invalid_output,<br/>attempts_exhausted
+  queued --> failed: sweep, no attempts left
+  failed --> queued: Retry (attempt_limit = attempt + 3),<br/>or worker boot with a valid LLM config (llm_not_configured)
+  queued --> superseded: newer upload
+  extracting --> superseded: newer upload
+  extracted --> [*]
+  superseded --> [*]

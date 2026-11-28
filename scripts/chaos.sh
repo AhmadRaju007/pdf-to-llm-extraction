@@ -3,12 +3,12 @@
 #
 # Prereq: stack started with LLM_PROVIDER=fake and LLM_FAKE_DELAY_MS=8000, e.g.
 #   THROTTLE_ENABLED=false LLM_PROVIDER=fake LLM_FAKE_DELAY_MS=8000 API_PORT=3011 POSTGRES_PORT=54339 REDIS_PORT=63809 WEB_PORT=5183 docker compose -p lomiv up -d --build
-# Run:    COMPOSE_PROJECT=lomiv API_URL=http://localhost:3011 bash scripts/chaos.sh
+# Run:    COMPOSE_PROJECT=lomiv bash scripts/chaos.sh
+# API_URL is optional: it must be a loopback URL on the port the project publishes for the API, and defaults to it.
 # Writes docs/chaos-results.md. Exit code non-zero if any invariant or assertion fails.
 set -euo pipefail
 
 P=${COMPOSE_PROJECT:-lomiv}
-API=${API_URL:-http://localhost:3011}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 FIX="$ROOT/fixtures/documents"
 INV="$ROOT/scripts/lib/invariants.sql"
@@ -30,6 +30,48 @@ if ! [[ "$DELAY" =~ ^[0-9]+$ ]] || [ "$DELAY" -lt 8000 ]; then
   echo "REFUSING: worker LLM_FAKE_DELAY_MS is '${DELAY:-unset}'; start the stack with LLM_FAKE_DELAY_MS=8000." >&2
   exit 2
 fi
+
+# ---- HARD RULE: traffic goes only to the API of the project checked above ---
+refuse_api() { echo "REFUSING: $1" >&2; exit 2; }
+
+resolve_api_url() {
+  local port_output line match_port port="" requested scheme host url_port
+  port_output=$(dc port api 3001 2>/dev/null </dev/null | tr -d '\r' || true)
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    if ! [[ "$line" =~ ^(\[[0-9a-fA-F:]+\]|[0-9.]+):([0-9]{1,5})$ ]]; then
+      refuse_api "could not read the API port of compose project '$P' (docker compose -p $P port api 3001 printed '$port_output'). Start that project, or set COMPOSE_PROJECT to the one that is running."
+    fi
+    match_port=$((10#${BASH_REMATCH[2]}))
+    if [ "$match_port" -lt 1 ] || [ "$match_port" -gt 65535 ] || { [ -n "$port" ] && [ "$port" != "$match_port" ]; }; then
+      refuse_api "could not read the API port of compose project '$P' (docker compose -p $P port api 3001 printed '$port_output'). Start that project, or set COMPOSE_PROJECT to the one that is running."
+    fi
+    port=$match_port
+  done <<< "$port_output"
+  if [ -z "$port" ]; then
+    refuse_api "could not read the API port of compose project '$P' (docker compose -p $P port api 3001 printed '${port_output}'). Start that project, or set COMPOSE_PROJECT to the one that is running."
+  fi
+
+  if [ -z "${API_URL:-}" ]; then
+    API="http://localhost:$port"
+    return
+  fi
+
+  requested=${API_URL%/}
+  if ! [[ "$requested" =~ ^(http|https)://(localhost|127\.0\.0\.1|\[::1\])(:([0-9]+))?(/.*)?$ ]]; then
+    refuse_api "API_URL '$API_URL' is not a plain loopback address (localhost, 127.0.0.1 or [::1]), so it may not be the stack of compose project '$P'. Unset API_URL to use http://localhost:$port."
+  fi
+  scheme=${BASH_REMATCH[1]}
+  url_port=${BASH_REMATCH[4]:-}
+  if [ -z "$url_port" ]; then
+    if [ "$scheme" = "https" ]; then url_port=443; else url_port=80; fi
+  fi
+  if [ "$((10#$url_port))" != "$port" ]; then
+    refuse_api "API_URL '$API_URL' uses port $((10#$url_port)), but compose project '$P' (the one whose worker was checked for LLM_PROVIDER=fake) publishes the API on port $port. Set API_URL=http://localhost:$port, or point COMPOSE_PROJECT at the stack that owns port $((10#$url_port))."
+  fi
+  API=$requested
+}
+resolve_api_url
 
 SUMMARY=()
 OVERALL=0

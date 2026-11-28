@@ -133,6 +133,24 @@ describe('decideCarryOver rules', () => {
     expect(r.draft).toBe(d);
   });
 
+  it('both not_found with no review -> unchanged, nothing to copy', () => {
+    const lease = fixtureText('lease-excerpt-001');
+    const d = buildValues(fieldsFor('lease'), { tenant_name: notFound }, lease)[0] as ValueDraft;
+    const r = decide(d, baselineOf(d, 'b1'), lease);
+    expect(r).toMatchObject({ kind: 'unchanged', rule: 'both_not_found', copyReviewFromId: null, previousValueId: 'b1' });
+    expect(r.draft).toBe(d);
+  });
+
+  it('both not_found, baseline corrected by a reviewer -> pending again as became_gap, the correction is not copied', () => {
+    const lease = fixtureText('lease-excerpt-001');
+    const d = buildValues(fieldsFor('lease'), { tenant_name: notFound }, lease)[0] as ValueDraft;
+    const b = baselineOf(d, 'b1', { id: 'rv', decision: 'corrected', correctedValue: 'ACME LLC' });
+    const r = decide(d, b, lease);
+    expect(r).toMatchObject({ kind: 'changed', changeReason: 'became_gap', previousValueId: 'b1' });
+    expect(r.draft).toBe(d);
+    expect(r).not.toHaveProperty('copyReviewFromId');
+  });
+
   it('issue_date quoted only as the bare date: overlap picks the right occurrence in v2', () => {
     const b1 = buildValues(defs, issueOnly, v1)[issueIdx] as ValueDraft;
     const d2 = buildValues(defs, issueOnly, v2)[issueIdx] as ValueDraft; // first occurrence (Issue Date line)

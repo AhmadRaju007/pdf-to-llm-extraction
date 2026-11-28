@@ -690,6 +690,80 @@ describe("reviews and progress", () => {
     });
   });
 
+  describe("a carried-over review", () => {
+    async function carriedOver(field: string, carried: { decision: "approved" | "corrected"; correctedValue?: string }) {
+      const { ids } = await extractedDoc();
+      const id = ids[field] as string;
+      const source = await prisma.review.create({ data: { valueId: id, ...carried, correctedValue: carried.correctedValue ?? null } });
+      await prisma.review.create({
+        data: { valueId: id, ...carried, correctedValue: carried.correctedValue ?? null, carriedFromReviewId: source.id },
+      });
+      return id;
+    }
+
+    it("approving a carried-over value writes a new review and the value becomes approved", async () => {
+      const id = await carriedOver("invoice_number", { decision: "approved" });
+      const res = await t.http.post(`/values/${id}/review`).send({ decision: "approved" });
+      expect(res.status).toBe(201);
+      expect(res.body.data.state).toBe("approved");
+      const latest = await prisma.review.findFirstOrThrow({ where: { valueId: id }, orderBy: { seq: "desc" } });
+      expect(latest.carriedFromReviewId).toBeNull();
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(3);
+    });
+
+    it("the same approval sent again after that writes no second row", async () => {
+      const id = await carriedOver("vendor_name", { decision: "approved" });
+      const first = await t.http.post(`/values/${id}/review`).send({ decision: "approved" });
+      const second = await t.http.post(`/values/${id}/review`).send({ decision: "approved" });
+      expect(second.body).toEqual(first.body);
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(3);
+    });
+
+    it("re-entering a carried-over correction writes a new review and the value becomes corrected", async () => {
+      const id = await carriedOver("total_amount", { decision: "corrected", correctedValue: "120.00" });
+      const res = await t.http.post(`/values/${id}/review`).send({ decision: "corrected", correctedValue: "120" });
+      expect(res.status).toBe(201);
+      expect(res.body.data.state).toBe("corrected");
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(3);
+      const again = await t.http.post(`/values/${id}/review`).send({ decision: "corrected", correctedValue: "120" });
+      expect(again.body).toEqual(res.body);
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(3);
+    });
+  });
+
+  it("a review that races the commit of the next version does not deadlock", async () => {
+    const { documentId, ids } = await extractedDoc();
+    const reviewedId = ids.invoice_number as string;
+    const next = await uploadVersion(t, documentId);
+    const nextVersionId = next.body.data.versionId as string;
+
+    const blockedReviewers = () => prisma.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%current_version%FOR SHARE%'`;
+
+    const commit = prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM documents WHERE id = ${documentId} FOR UPDATE`;
+        const review = t.http
+          .post(`/values/${reviewedId}/review`)
+          .send({ decision: "approved" })
+          .then((res) => res.status);
+        const deadline = Date.now() + 10_000;
+        while ((await blockedReviewers())[0]?.waiting === 0 && Date.now() < deadline) await sleep(20);
+        expect((await blockedReviewers())[0]?.waiting).toBeGreaterThan(0);
+
+        await tx.$executeRaw`
+          INSERT INTO extracted_values (version_id, field, field_type, gap_reason_code, gap_reason, previous_value_id)
+          VALUES (${nextVersionId}::uuid, 'invoice_number', 'string', 'not_found', 'Not found.', ${reviewedId}::uuid)`;
+        return { review };
+      },
+      { timeout: 20_000 },
+    );
+
+    const { review } = await commit;
+    expect(await review).not.toBe(500);
+  });
+
   it("stores the canonical form of a correction", async () => {
     const { ids } = await extractedDoc();
     const res = await t.http

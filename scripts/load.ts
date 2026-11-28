@@ -8,13 +8,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import autocannon from 'autocannon';
 import {
-  apiUrl,
   assertFakeProvider,
   compose,
   machineLine,
   project,
   psql,
   repoRoot,
+  resolveApiUrl,
   sleep,
   waitForInvariants,
 } from './lib/sql.js';
@@ -36,6 +36,8 @@ const FIXTURES = [
   { type: 'market_report', file: 'market-report-excerpt-001.pdf' },
 ].map((f) => ({ ...f, bytes: readFileSync(resolve(repoRoot, 'fixtures/documents', f.file)) }));
 const V2 = readFileSync(resolve(repoRoot, 'fixtures/documents/invoice-001.v2.pdf'));
+
+let apiUrl = '';
 
 // ---- helpers ----------------------------------------------------------------
 let boundaryCounter = 0;
@@ -364,6 +366,7 @@ async function main() {
     process.exit(2);
   }
   await assertFakeProvider();
+  apiUrl = await resolveApiUrl();
   const health = await json('/health');
   if (health.status !== 200) throw new Error(`API not healthy at ${apiUrl}: ${health.status}`);
   const machine = await machineLine();

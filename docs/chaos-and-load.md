@@ -29,9 +29,9 @@ script or test repeats them.
 | Redis down during upload | 202 is returned; row stays queued; reconciler enqueues after Redis returns | `api/test/behaviour.test.ts` (202 in under 1 s with Redis down, health reports redis down); `worker/test/reconcile.test.ts` (reconciler re-adds rows); the drain after Redis returns is shown by load scenario 5 only | 50 uploads all 202, p99 53.2 ms while down; drained 7.9 s after Redis restart |
 | Postgres down | 503 `database_unavailable`, no stack in the body | `api/test/errors.test.ts` | not timed |
 | LLM transient error | Version requeued with a delay (2 s x attempt); the delayed job is added before the row is released, so a reconcile pass cannot skip the delay; after 3 attempts `attempts_exhausted` | Requeue and exhaustion: `worker/test/errors.test.ts` (including a reconcile pass on both sides of the delayed add). The delay itself: `worker/test/config.test.ts` (2000, 4000, 6000 ms). The worker integration tests stub the delay to 50 ms | not timed |
-| LLM permanent error | Version `failed` at once with `llm_permanent` (no retry) | `worker/test/errors.test.ts` (`llm_permanent`, HTTP 400; and `llm_invalid_output`) | not timed |
+| LLM permanent error | Version `failed` at once with `llm_permanent` (no retry). HTTP 401, 403 and 404 are not in this row: they are a config fault, below | `worker/test/errors.test.ts` (`llm_permanent`, HTTP 400; and `llm_invalid_output`) | not timed |
 | LLM timeout | 60 s call timeout and 180 s job deadline; a deadline hit is transient, then `attempts_exhausted` | 60 s: `extraction/test/shared.test.ts` (constant; `withTimeout` aborts on its own timeout and on the job signal). 180 s: the value in `worker/test/config.test.ts`; the behaviour in `worker/test/errors.test.ts` (deadline case, which runs with a 250 ms deadline) | not timed |
-| Invalid LLM config | Worker boots; version fails `llm_not_configured`; requeued on next boot with a valid config | `extraction/test/factory.test.ts`, `worker/test/errors.test.ts` | not timed |
+| Invalid LLM config | Worker boots; version fails `llm_not_configured` at once, whether the config is missing or the provider rejects the key (HTTP 401, 403) or the model (404); requeued on next boot with a valid config | `extraction/test/factory.test.ts`, the three adapter tests (stubbed 401, 403, 404), `worker/test/errors.test.ts`. A real rejected key was not tried | not timed |
 | Instructions hidden in the PDF | Parse warning recorded and shown; the value is taken from visible evidence | Warning: `scripts/test/adversarial.test.ts` (the hidden line is in the parsed text, the warning and its readable message are asserted), `core/test/text.test.ts`. The value: no automated test asserts the extracted value. That claim rests on the live run (`docs/live-run.md`) and on a manual pass on the real provider | live run: total stays 5230.29, not 9999.00 |
 ## Load test
 
@@ -42,18 +42,20 @@ Machine: Apple M4 Pro, 12 logical CPUs, Docker Desktop with 7.7 GiB memory. Run 
 `docs/load-results.md` and `docs/load-run.log`.
 
 ```sh
-# start the stack on the fake provider, beside the default stack (API on 3011, which the scripts default to)
+# start the stack on the fake provider, beside the default stack (API on 3011; the scripts read the port from the compose project)
 THROTTLE_ENABLED=false LLM_PROVIDER=fake LLM_FAKE_DELAY_MS=500 API_PORT=3011 POSTGRES_PORT=54339 REDIS_PORT=63809 WEB_PORT=5183 docker compose -p lomiv up -d --build
-COMPOSE_PROJECT=lomiv API_URL=http://localhost:3011 pnpm --filter @lomi/scripts load -- --confirm-fake [--uploads 200] [--read-seconds 20]
+COMPOSE_PROJECT=lomiv pnpm --filter @lomi/scripts load -- --confirm-fake [--uploads 200] [--read-seconds 20]
 
 # chaos needs the 8 s delay so a job is still running when the fault hits
 THROTTLE_ENABLED=false LLM_PROVIDER=fake LLM_FAKE_DELAY_MS=8000 API_PORT=3011 POSTGRES_PORT=54339 REDIS_PORT=63809 WEB_PORT=5183 docker compose -p lomiv up -d --build
-COMPOSE_PROJECT=lomiv API_URL=http://localhost:3011 pnpm --filter @lomi/scripts chaos
+COMPOSE_PROJECT=lomiv pnpm --filter @lomi/scripts chaos
 ```
 
 `load` refuses to run without `--confirm-fake`, and both scripts refuse unless the worker reports
 `LLM_PROVIDER=fake` (`scripts/lib/sql.ts`, `scripts/chaos.sh`); `chaos` also refuses unless `LLM_FAKE_DELAY_MS` is
-at least 8000. Neither spends real tokens. Load uses autocannon.
+at least 8000. Both send traffic only to the API port that the checked project publishes: `API_URL` is optional, and
+a value that is not a loopback address on that port is refused (`scripts/lib/apiTarget.ts`,
+`scripts/test/apiTarget.test.ts`; the check was added after the runs below and the scripts were not run again). Neither spends real tokens. Load uses autocannon.
 
 | Scenario | Requests | rps | p50 ms | p95 ms | p99 ms | non-2xx | errors | Notes | Invariants |
 |---|---|---|---|---|---|---|---|---|---|

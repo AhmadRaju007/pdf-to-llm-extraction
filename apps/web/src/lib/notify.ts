@@ -14,3 +14,7 @@ export function notifySuccess(message: string): void {
 export function notifyError(message: string): void {
   toast.error(message, { position: toastPosition() });
 }
+
+export function notifyInfo(message: string): void {
+  toast.info(message, { position: toastPosition() });
+}

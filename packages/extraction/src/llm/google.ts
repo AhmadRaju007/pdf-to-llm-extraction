@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   LLM_TIMEOUT_MS,
   abortedError,
+  apiKeyRejectedError,
   classifyStatus,
   networkError,
   redact,
@@ -127,17 +128,30 @@ export function createGoogleExtractor(opts: GoogleExtractorOptions): LlmExtracto
         const v = validateOutput(req.schema, parsed);
         return v.ok ? { ok: true, output: v.output, call } : fail(v.error);
       } catch (err) {
-        return fail(classifyError(err, signal, timedOut));
+        return fail(classifyError(err, signal, timedOut, model));
       }
     },
   };
 }
 
-function classifyError(err: unknown, signal: AbortSignal, timedOut: () => boolean): LlmError {
+/** Google answers 400 with ErrorInfo reason API_KEY_INVALID in the JSON body the SDK puts in the message. */
+function reportsInvalidApiKey(message: string): boolean {
+  try {
+    const body = JSON.parse(message) as { error?: { details?: Array<{ reason?: unknown }> } };
+    const details = body.error?.details ?? [];
+    return details.some((detail) => detail.reason === 'API_KEY_INVALID');
+  } catch {
+    return false;
+  }
+}
+
+function classifyError(err: unknown, signal: AbortSignal, timedOut: () => boolean, model: string): LlmError {
   if (signal.aborted) return timedOut() ? timeoutError() : abortedError();
   const status = (err as { status?: unknown } | null)?.status;
   if (err instanceof ApiError || (typeof err === 'object' && err !== null && typeof status === 'number')) {
-    return classifyStatus(status as number, (err as { message?: string }).message ?? '');
+    const message = (err as { message?: string }).message ?? '';
+    if (status === 400 && reportsInvalidApiKey(message)) return apiKeyRejectedError(400);
+    return classifyStatus(status as number, message, model);
   }
   if (err instanceof Error) {
     if (err.name === 'TimeoutError') return timeoutError();

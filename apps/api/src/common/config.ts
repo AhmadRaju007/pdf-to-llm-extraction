@@ -13,6 +13,8 @@ export interface AppConfig {
   throttleEnabled: boolean;
   throttleLimit: number;
   throttleTtlMs: number;
+  /** An Express "trust proxy" value such as "uniquelocal"; undefined when unset. */
+  trustProxy: string | undefined;
 }
 
 function positiveInt(raw: string | undefined, fallback: number): number {
@@ -35,6 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throttleEnabled: env.THROTTLE_ENABLED !== 'false',
     throttleLimit: positiveInt(env.THROTTLE_LIMIT, 120),
     throttleTtlMs: positiveInt(env.THROTTLE_TTL_MS, 60_000),
+    trustProxy: env.TRUST_PROXY || undefined,
   };
 }
 

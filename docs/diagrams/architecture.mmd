@@ -1,0 +1,11 @@
+flowchart LR
+  user([Reviewer]) --> web["web<br/>React SPA on nginx<br/>:5173"]
+  web -- "REST, polls every 2 s<br/>while in flight" --> api["api<br/>NestJS<br/>:3001"]
+  api -- "versions, reviews<br/>(transactions)" --> pg[("Postgres 17<br/>all state")]
+  api -. "wake-up job<br/>extract-versionId-attempt" .-> redis[("Redis 8<br/>disposable queue")]
+  redis -. job .-> worker["worker<br/>BullMQ"]
+  worker -- "claim, fenced writes,<br/>commit" --> pg
+  worker -- "prompt + JSON schema" --> llm{{"LLM<br/>anthropic / openai /<br/>google / fake"}}
+  worker -- "reconciler: queued rows<br/>back into Redis" --> redis
+  sweepA["lease sweep<br/>every 5 s"] --- api
+  sweepW["lease sweep<br/>every 5 s"] --- worker

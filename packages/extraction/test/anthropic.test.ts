@@ -133,7 +133,7 @@ describe('anthropic extractor', () => {
     }
   });
 
-  it.each([[429, 'transient'], [529, 'transient'], [500, 'transient'], [400, 'permanent'], [401, 'permanent']])(
+  it.each([[429, 'transient'], [529, 'transient'], [500, 'transient'], [400, 'permanent'], [422, 'permanent']])(
     'HTTP %i -> %s, with the error body recorded',
     async (status, kind) => {
       const { client } = stub(async () => { throw apiErr(status); });
@@ -142,6 +142,27 @@ describe('anthropic extractor', () => {
       expect(res.call.rawResponse).toEqual({ type: 'error', error: { type: 'x', message: 'boom' } });
     },
   );
+
+  it.each([[401], [403]])(
+    'a rejected API key (%i) fails as llm_not_configured and says to fix LLM_API_KEY and run docker compose up -d worker',
+    async (status) => {
+      const { client } = stub(async () => { throw apiErr(status, `bad key ${KEY}`); });
+      const res = await make(client).extract(request());
+      expect(!res.ok && res.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status });
+      const errorMessage = !res.ok ? res.error.message : '';
+      expect(errorMessage).toContain('LLM_API_KEY');
+      expect(errorMessage).toContain('docker compose up -d worker');
+      expect(errorMessage).not.toContain(KEY);
+    },
+  );
+
+  it('an unknown model (404) fails as llm_not_configured and names the model', async () => {
+    const { client } = stub(async () => { throw apiErr(404, 'model: claude-opus-5-5'); });
+    const res = await make(client).extract(request());
+    expect(!res.ok && res.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status: 404 });
+    expect(!res.ok && res.error.message).toContain('"claude-opus-5-5"');
+    expect(!res.ok && res.error.message).toContain('LLM_MODEL');
+  });
 
   it('job-signal abort -> aborted (transient)', async () => {
     const ac = new AbortController();
@@ -250,7 +271,7 @@ describe('anthropic extractor', () => {
       }
     });
 
-    it.each([[429, 'transient'], [529, 'transient'], [400, 'permanent'], [401, 'permanent']])(
+    it.each([[429, 'transient'], [529, 'transient'], [400, 'permanent'], [422, 'permanent']])(
       'HTTP %i -> %s with the error body recorded and the key redacted',
       async (status, kind) => {
         const errBody = { type: 'error', error: { type: 'x', message: `bad ${KEY}` } };
@@ -260,6 +281,23 @@ describe('anthropic extractor', () => {
         expect(res.call.rawResponse).toMatchObject({ type: 'error' });
       },
     );
+
+    it.each([[401], [403]])(
+      'real SDK: a rejected API key (%i) fails as llm_not_configured with the key redacted',
+      async (status) => {
+        const errBody = { type: 'error', error: { type: 'authentication_error', message: `bad ${KEY}` } };
+        const res = await real(fetchStub(status, errBody)).extract(request());
+        expect(!res.ok && res.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status });
+        expect(JSON.stringify(res)).not.toContain(KEY);
+      },
+    );
+
+    it('real SDK: an unknown model (404) fails as llm_not_configured and names the model', async () => {
+      const errBody = { type: 'error', error: { type: 'not_found_error', message: 'model: claude-opus-5-5' } };
+      const res = await real(fetchStub(404, errBody)).extract(request());
+      expect(!res.ok && res.error).toMatchObject({ kind: 'not_configured', code: 'llm_not_configured', status: 404 });
+      expect(!res.ok && res.error.message).toContain('"claude-opus-5-5"');
+    });
 
     it('network failure -> transient; job abort -> transient aborted', async () => {
       const boom = (async () => { throw new TypeError('fetch failed'); }) as typeof fetch;

@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  participant W as web
+  participant A as api
+  participant P as Postgres
+  participant R as Redis
+  participant K as worker
+  participant L as LLM
+  W->>A: POST /documents/:id/versions (PDF)
+  A->>P: tx: lock document, same sha256? return it (200)<br/>else insert version (queued), supersede older
+  A-->>R: enqueue (a failure is swallowed)
+  A-->>W: 202 (200 when the bytes are the current version)
+  R->>K: job
+  K->>P: claim: queued to extracting, attempt+1, 30 s lease, run row
+  K->>K: parse (unpdf), normalise text, size guard
+  K->>L: prompt with the document inside a random boundary
+  L-->>K: value + verbatim quote per field
+  K->>K: quote in stored text? value in its quote?<br/>no: a gap with a coded reason
+  K->>P: commit tx under FOR UPDATE: values, carried reviews, extracted
+  W->>A: GET /documents/:id (polling)
+  A-->>W: values with highlighted evidence

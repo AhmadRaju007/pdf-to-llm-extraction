@@ -38,6 +38,7 @@ export interface WorkerRuntime {
 
 const JOB_NAME = 'extract';
 const STOP_WAIT_MS = 10_000;
+const STARTUP_WAIT_MS = 2_000;
 
 export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   const { prisma } = opts;
@@ -130,6 +131,13 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
     );
   }
 
+  // BullMQ connects in the background, and closing it mid-connect is an unhandled rejection inside BullMQ.
+  async function bullmqStartupSettled(): Promise<void> {
+    const startup = Promise.allSettled([queue.waitUntilReady(), worker?.waitUntilReady()]);
+    const gaveUp = new Promise((resolve) => setTimeout(resolve, STARTUP_WAIT_MS).unref());
+    await Promise.race([startup, gaveUp]);
+  }
+
   async function disconnect(): Promise<void> {
     await queue.close().catch(() => undefined);
     workerConnection.disconnect();
@@ -139,6 +147,7 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   async function stop(): Promise<void> {
     stopped = true;
     if (tickTimer) clearTimeout(tickTimer);
+    await bullmqStartupSettled();
     // Stop taking jobs, then ask running ones to give their versions back.
     const closing = worker?.close();
     processor.abortAll('shutdown');
@@ -154,6 +163,7 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
   async function crash(): Promise<void> {
     stopped = true;
     if (tickTimer) clearTimeout(tickTimer);
+    await bullmqStartupSettled();
     processor.abortAll('crashed');
     await worker?.close(true).catch(() => undefined);
     await disconnect();

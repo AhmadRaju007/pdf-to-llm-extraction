@@ -1,0 +1,18 @@
+flowchart TD
+  start["value in the new version"] --> bv{"an earlier extracted version?"}
+  bv -- no --> p0["pending"]
+  bv -- yes --> bf{"that version has this field?"}
+  bf -- no --> p1["pending: new_field"]
+  bf -- yes --> nf{"both not_found gaps?"}
+  nf -- yes --> rc{"a reviewer corrected the old gap?"}
+  rc -- yes --> p5["pending: became_gap"]
+  rc -- no --> keep["unchanged: the old review, if there is one,<br/>is copied and shown as carried over"]
+  nf -- no --> ng{"new value is a gap?"}
+  ng -- yes --> p2["pending: became_gap"]
+  ng -- no --> bg{"old value was a gap?"}
+  bg -- yes --> p3["pending: value_changed"]
+  bg -- no --> b{"old quote found once in the new text<br/>(or once overlapping the new quote)<br/>and value equals the old value or its correction?"}
+  b -- yes --> keep
+  b -- no --> c{"new quote sits inside the old quote,<br/>and the old quote is found once<br/>(or once overlapping the new quote)?"}
+  c -- "yes: old value kept" --> keep
+  c -- no --> p4["pending: value_changed,<br/>or evidence_changed if the value matched"]

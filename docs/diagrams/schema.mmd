@@ -1,0 +1,61 @@
+erDiagram
+  documents ||--|{ document_versions : "has versions"
+  document_versions ||--o{ extraction_runs : "one per attempt"
+  document_versions ||--o{ extracted_values : "one per field"
+  extracted_values ||--o{ reviews : "append-only"
+  extracted_values |o--o{ extracted_values : "previous_value_id"
+  reviews |o--o{ reviews : "carried_from_review_id"
+
+  documents {
+    text id PK "doc-..."
+    document_type type "invoice, lease, market_report"
+    text title
+    int current_version
+  }
+  document_versions {
+    uuid id PK
+    text document_id FK
+    int version "UK with document_id"
+    bytea file_bytes "max 10 MB"
+    text file_sha256 "same bytes return the current version"
+    text parsed_text "evidence offsets point here"
+    jsonb warnings
+    version_status status "queued .. superseded"
+    int attempt "only counts up"
+    int attempt_limit "CHECK attempt <= limit"
+    timestamptz lease_expires_at "required while extracting"
+    text error_code "required when failed"
+  }
+  extraction_runs {
+    uuid id PK
+    uuid version_id FK
+    int attempt "UK with version_id"
+    text provider
+    text model
+    text prompt_version
+    jsonb request
+    jsonb raw_response
+    text error_code
+    int duration_ms
+  }
+  extracted_values {
+    uuid id PK
+    uuid version_id FK
+    text field "UK with version_id"
+    text value "or a gap, never both missing"
+    text evidence "verbatim quote"
+    int evidence_start "0 <= start < end"
+    int evidence_end
+    gap_reason gap_reason_code
+    uuid previous_value_id FK
+    change_reason change_reason
+  }
+  reviews {
+    uuid id PK
+    bigint seq "latest by seq wins"
+    uuid value_id FK
+    review_decision decision "approved, corrected"
+    text corrected_value "required when corrected"
+    text note
+    uuid carried_from_review_id FK
+  }

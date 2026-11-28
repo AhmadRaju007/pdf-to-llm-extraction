@@ -19,12 +19,36 @@ export function withTimeout(
   };
 }
 
-/** HTTP status -> transient or permanent. 408, 409, 425, 429 and 5xx are worth retrying. */
-export function classifyStatus(status: number, message: string): LlmError {
-  const transient = status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
-  return transient
-    ? { kind: 'transient', code: 'llm_transient', status, message: `The model provider returned HTTP ${status}. It will be retried. ${message}`.trim() }
-    : { kind: 'permanent', code: 'llm_permanent', status, message: `The model provider rejected the request with HTTP ${status}. ${message}`.trim() };
+/** The closing sentence of every not-configured message. */
+export const FIX_ENV_AND_RESTART =
+  'run `docker compose up -d worker` (a restart does not reload .env); failed documents are retried automatically.';
+
+const isAuthStatus = (status: number): boolean => status === 401 || status === 403;
+const isTransientStatus = (status: number): boolean =>
+  status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
+
+export const apiKeyRejectedError = (status: number): LlmError => ({
+  kind: 'not_configured',
+  code: 'llm_not_configured',
+  status,
+  message: `The model provider rejected the API key (HTTP ${status}). Check LLM_API_KEY, then ${FIX_ENV_AND_RESTART}`,
+});
+
+export const unknownModelError = (status: number, model: string): LlmError => ({
+  kind: 'not_configured',
+  code: 'llm_not_configured',
+  status,
+  message: `The model provider does not know the model "${model}" (HTTP ${status}). Check LLM_MODEL, then ${FIX_ENV_AND_RESTART}`,
+});
+
+/** HTTP status -> not configured, transient or permanent. 408, 409, 425, 429 and 5xx are worth retrying. */
+export function classifyStatus(status: number, message: string, model: string): LlmError {
+  if (isAuthStatus(status)) return apiKeyRejectedError(status);
+  if (status === 404) return unknownModelError(status, model);
+  if (isTransientStatus(status)) {
+    return { kind: 'transient', code: 'llm_transient', status, message: `The model provider returned HTTP ${status}. It will be retried. ${message}`.trim() };
+  }
+  return { kind: 'permanent', code: 'llm_permanent', status, message: `The model provider rejected the request with HTTP ${status}. ${message}`.trim() };
 }
 
 export const timeoutError = (ms: number = LLM_TIMEOUT_MS): LlmError => ({
