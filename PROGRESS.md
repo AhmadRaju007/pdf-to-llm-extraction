@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 41 / 49 slices done (84%)
+- **Overall:** 43 / 49 slices done (88%)
 - **Step in progress:** 5. web (step 6 Docker work started alongside)
 - **Last update:** 2026-11-28 15:00 UTC
 - **Cut or blocked:** nothing yet
@@ -78,8 +78,8 @@ is `done` only after opus reviewed the diff and the named check passed.
 
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
-| 6.1 Dockerfile with turbo prune on node:24-slim | opus | todo | |
-| 6.2 full compose: migrate+seed, api, worker, web, healthchecks | opus | todo | |
+| 6.1 Dockerfile with turbo prune on node:24-slim | implementer | done | `docker compose -p lomiv up --build -d` from clean (builder cache pruned) in 1m09s; targets api, worker, migrate, web (nginx 1.29-alpine); opus pinned nginx and simplified web prune, rebuilt web target |
+| 6.2 full compose: migrate+seed, api, worker, web, healthchecks | implementer | done | `docker compose -p lomiv ps -a`: all healthy, migrate exited 0, 3 seeded docs extracted in ~15s (fake), SPA deep link served, `stop worker` -> SIGTERM clean exit |
 | 6.3 scripts/chaos.sh | implementer | todo | |
 | 6.4 scripts/load.ts | implementer | todo | |
 | 6.5 fixes from chaos and load | opus | todo | |

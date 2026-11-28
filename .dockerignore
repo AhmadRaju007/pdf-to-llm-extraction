@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/generated
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example
+.claude
+.agents
+docs
+.DS_Store
