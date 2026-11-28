@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { Queue } from 'bullmq';
+import { EXTRACTION_QUEUE, extractionJobId } from '@lomi/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createStub,
   runsOf,
@@ -19,7 +21,43 @@ const h = useHarness('errors');
 const statusIs = (id: string, ...wanted: string[]) => async () =>
   wanted.includes((await versionRow(h.prisma, id)).status);
 
+afterEach(() => vi.restoreAllMocks());
+
 describe('error handling', () => {
+  it('the delayed retry job is added before the row is released, so a reconcile pass cannot skip the backoff', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub({ onCall: (n) => (n === 1 ? transientResult() : undefined) });
+    const rt = h.runtime({ extractor: stub, retryDelayMs: () => 30_000, sweepIntervalMs: 60_000 });
+    const originalAdd = Queue.prototype.add;
+    let insideWrapper = false;
+    vi.spyOn(Queue.prototype, 'add').mockImplementation(async function (
+      this: Queue,
+      ...args: Parameters<Queue['add']>
+    ) {
+      const isRetry = (args[2]?.delay ?? 0) > 0;
+      if (insideWrapper || !isRetry) return originalAdd.apply(this, args);
+      insideWrapper = true;
+      await rt.reconcileOnce();
+      const job = await originalAdd.apply(this, args);
+      await rt.reconcileOnce();
+      insideWrapper = false;
+      return job;
+    } as typeof Queue.prototype.add);
+
+    await rt.start();
+    await waitFor(async () => {
+      const row = await versionRow(h.prisma, id);
+      return row.status === 'queued' && row.attempt === 1;
+    }, 'release for retry');
+
+    const connection = h.redis.duplicate();
+    const queue = new Queue(EXTRACTION_QUEUE, { connection, prefix: h.prefix });
+    const retryJob = await queue.getJob(extractionJobId(id, 1));
+    expect(await retryJob?.getState()).toBe('delayed');
+    await queue.close();
+    await connection.quit();
+  });
+
   it('a transient error once, then success: extracted on attempt 2 with 2 run rows', async () => {
     const id = await seedInvoiceV1(h.prisma);
     const stub = createStub({ onCall: (n) => (n === 1 ? transientResult('stub: 503 from provider') : undefined) });

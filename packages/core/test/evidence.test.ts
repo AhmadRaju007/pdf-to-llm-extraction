@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collapseWhitespace, findEvidence, rangesOverlap } from '../src/index.js';
+import { collapseWhitespace, findEvidence, normaliseText, rangesOverlap } from '../src/index.js';
 import { fixtureText } from './helpers.js';
 
 const lease = fixtureText('lease-excerpt-001');
@@ -76,5 +76,17 @@ describe('helpers', () => {
   it('rangesOverlap is end-exclusive', () => {
     expect(rangesOverlap({ start: 0, end: 5 }, { start: 5, end: 8 })).toBe(false);
     expect(rangesOverlap({ start: 0, end: 5 }, { start: 4, end: 8 })).toBe(true);
+  });
+
+  it('a quote with curly quotes and an en dash is found in folded text, and the evidence is the slice of the parsed text', () => {
+    const { text } = normaliseText('Tenant: \u201CAcme\u201D Ltd \u2014 term 2024\u20132025\nNext line');
+    const quote = '\u201CAcme\u201D Ltd \u2014 term 2024\u20132025';
+    const found = matches(text, quote);
+    const expected = '"Acme" Ltd - term 2024-2025';
+    expect(found).toHaveLength(1);
+    expect(found[0]?.slice).toBe(expected);
+    expect(found[0]?.start).toBe(text.indexOf(expected));
+    expect(found[0]?.end).toBe(text.indexOf(expected) + expected.length);
+    expect(text.slice(found[0]?.start, found[0]?.end)).toBe(expected);
   });
 });

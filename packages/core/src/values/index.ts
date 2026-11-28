@@ -77,8 +77,16 @@ function isRealIsoDate(s: string): boolean {
 
 const EDGE_PUNCT = /^[\p{P}\s]+|[\p{P}\s]+$/gu;
 
-function normaliseString(raw: string): string {
-  return raw.replace(/\s+/g, ' ').replace(EDGE_PUNCT, '').replace(/\s+/g, ' ').trim();
+function collapseSpaces(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim();
+}
+
+function stripEdgePunctuation(raw: string): string {
+  return collapseSpaces(collapseSpaces(raw).replace(EDGE_PUNCT, ''));
+}
+
+function comparableString(raw: string): string {
+  return stripEdgePunctuation(raw).toLocaleLowerCase('en');
 }
 
 export function canonicalise(type: FieldType, raw: string): CanonResult {
@@ -95,8 +103,8 @@ export function canonicalise(type: FieldType, raw: string): CanonResult {
     case 'percent':
       return canonNumber(raw, true);
     case 'string': {
-      const s = normaliseString(raw);
-      return s === '' ? NOT_OK : good(s);
+      if (comparableString(raw) === '') return NOT_OK;
+      return good(collapseSpaces(raw));
     }
     default:
       return NOT_OK;
@@ -108,7 +116,7 @@ export function valuesEqual(type: FieldType, a: string, b: string): boolean {
   const cb = canonicalise(type, b);
   if (!ca.ok || !cb.ok) return false;
   if (type === 'string') {
-    return ca.value.toLocaleLowerCase('en') === cb.value.toLocaleLowerCase('en');
+    return comparableString(ca.value) === comparableString(cb.value);
   }
   return ca.value === cb.value;
 }
@@ -187,7 +195,7 @@ function foldForCompare(s: string): string {
   for (const ch of s.normalize('NFKC')) {
     out += QUOTE_DASH_FOLD.get(ch.codePointAt(0) ?? -1) ?? ch;
   }
-  return out.toLocaleLowerCase('en').replace(/\s+/g, ' ').trim();
+  return collapseSpaces(out).toLocaleLowerCase('en');
 }
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
@@ -208,7 +216,10 @@ function containsAsTokens(haystack: string, needle: string): boolean {
 
 export function valueInEvidence(type: FieldType, canonicalValue: string, evidence: string): boolean {
   if (type === 'date') return datesInText(evidence).includes(canonicalValue.trim());
-  if (type === 'string') return containsAsTokens(foldForCompare(evidence), foldForCompare(canonicalValue));
+  if (type === 'string') {
+    const valueTokens = stripEdgePunctuation(foldForCompare(canonicalValue));
+    return containsAsTokens(foldForCompare(evidence), valueTokens);
+  }
   const stripped = canonicalValue.trim().replace(/^(-?)\$/, '$1').replace(/%$/, '');
   const d = parseDecimal(stripped, true);
   if (!d) return false;

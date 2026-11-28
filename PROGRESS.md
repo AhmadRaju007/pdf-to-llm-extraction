@@ -159,3 +159,25 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 5.2 accessibility pass | opus | todo | |
 | UI 5.3 after screenshots, before and after side by side | opus | todo | |
 | UI 5.4 README web part | opus | todo | |
+
+## Step 10: gaps from the side-by-side review
+
+Backend, infra and README. The UI session owns `apps/web`; this step touches only `src/lib/polling.ts`, its test and
+the two `refetchInterval` lines in `src/lib/queries.ts`. Every write ran on `lomiv` with the fake provider.
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 10.1 strings stored as typed (no edge punctuation strip), compare stays punctuation-insensitive | implementer | done | `core/test/values.test.ts` red then green: "Acme Inc." stored as typed, valuesEqual ignores edge punctuation and case, value with a trailing period found in evidence without it; 16 fixture values (`buildValues.test.ts`) and invoice v1 -> v2 exactly due_date + total_amount (`carryover.test.ts`) unchanged; core 180 tests |
+| 10.2 the quote gets the same character fold as the parsed text before matching | implementer | done | `foldCharacters` shared by `normaliseText` and `findEvidence`; `core/test/evidence.test.ts` curly quotes + en and em dash quote found, slice is the parsed text; red (`evidence_not_in_text`) then green; fixture text snapshots unchanged |
+| 10.3 delayed retry job added before the row is released | implementer | done | `worker/test/errors.test.ts`: a reconcile pass before and after the delayed add, retry job is `delayed`; red on the old order (the job ran at once), green on the new |
+| 10.4 reconcile in keyset pages of RECONCILE_BATCH_SIZE, oldest first | implementer | done | `worker/test/reconcile.test.ts`: batch 2, 5 rows, enqueued oldest first; opus found the cursor lost microseconds through a JS Date (rows sharing a created_at looped forever): test red (timeout) then green with a text cursor |
+| 10.5 worker heartbeat file and a healthcheck that reads its age | implementer | done | `reconcile.test.ts` file written per pass, unwritable path only warns; lomiv by hand: SIGSTOP on the worker's node process 19:56:55, first failed check 19:57:24, unhealthy 19:57:44; SIGCONT 19:57:50, healthy 19:57:56 |
+| 10.6 web keeps polling with backoff after a failed request | implementer | done | `web/src/lib/polling.test.ts` 9 tests; opus replaced the fetchFailureCount backoff (TanStack resets it on every fetch, read in query-core `query.js`) with errorUpdateCount before a first load and the outage length after, capped at 30 s; red then green. Not checked in a browser |
+| 10.7 same bytes as the current version return it with 200, no new row | implementer | todo | |
+| 10.8 a review identical to the latest writes no row | implementer | todo | |
+| 10.9 Postgres and Redis published on 127.0.0.1; nginx security headers and CSP | opus | todo | |
+| 10.10 helmet and throttled POSTs with rate_limited | implementer | todo | |
+| 10.11 parsed text over MAX_DOCUMENT_CHARS fails with document_too_long, no LLM call; max_tokens from field count | implementer | todo | |
+| 10.12 fixture audit module moved to scripts | implementer | todo | |
+| 10.13 README cut to seven sections, detail moved to docs/, real cuts, stale claims fixed | opus | todo | |
+| 10.14 pnpm check, lomiv run, pushed | opus | todo | |

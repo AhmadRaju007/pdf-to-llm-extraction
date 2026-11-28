@@ -17,7 +17,7 @@ export function useDocuments() {
   return useQuery({
     queryKey: documentsKey,
     queryFn: () => apiFetch<DocumentListItem[]>('/documents'),
-    refetchInterval: (query) => listPollInterval(query.state.data),
+    refetchInterval: (query) => listPollInterval(query.state),
   });
 }
 
@@ -25,7 +25,7 @@ export function useDocument(id: string, version: number | null) {
   return useQuery({
     queryKey: documentKey(id, version),
     queryFn: () => apiFetch<DocumentDetail>(`/documents/${encodeURIComponent(id)}${version ? `?version=${version}` : ''}`),
-    refetchInterval: (query) => detailPollInterval(query.state.data),
+    refetchInterval: (query) => detailPollInterval(query.state),
   });
 }
 

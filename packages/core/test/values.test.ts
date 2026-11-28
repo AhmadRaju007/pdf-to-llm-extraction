@@ -29,8 +29,8 @@ const table: [FieldType, string, string | null][] = [
   ['date', '2025-02-29', null],
   ['date', 'March 1, 2025', null],
   ['date', '2025-13-01', null],
-  ['string', '  Q3 2025. ', 'Q3 2025'],
-  ['string', 'Acme   Corp,', 'Acme Corp'],
+  ['string', '  Q3 2025. ', 'Q3 2025.'],
+  ['string', 'Acme   Corp,', 'Acme Corp,'],
   ['string', 'Inner, punct. stays', 'Inner, punct. stays'],
   ['string', ' . ', null],
   ['string', '', null],
@@ -53,6 +53,16 @@ describe('valuesEqual', () => {
     expect(valuesEqual('percent', '4.20%', '4.2')).toBe(true);
     expect(valuesEqual('string', ' meridian  office. ', 'MERIDIAN OFFICE')).toBe(true);
     expect(valuesEqual('date', '2025-02-30', '2025-02-30')).toBe(false);
+  });
+
+  it('a string value is stored as typed: trailing punctuation is kept', () => {
+    expect(canonicalise('string', '  Acme   Inc. ')).toEqual({ ok: true, value: 'Acme Inc.' });
+  });
+
+  it('string comparison ignores edge punctuation and case', () => {
+    expect(valuesEqual('string', 'Acme Inc.', 'acme inc')).toBe(true);
+    expect(valuesEqual('string', '"Acme Inc"', 'ACME INC,')).toBe(true);
+    expect(valuesEqual('string', 'Acme Inc.', 'Acme Ltd.')).toBe(false);
   });
 });
 
@@ -202,5 +212,11 @@ describe('valueInEvidence: strings', () => {
     expect(okStr('INV-2025-0848', 'Invoice Number: INV-2025-0847')).toBe(false);
     expect(okStr('Meridian Office Supply', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
     expect(okStr('Meridian Offices', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
+  });
+
+  it('accepts a value with a trailing period against evidence without it, and the reverse', () => {
+    expect(okStr('Acme Inc.', 'Vendor: Acme Inc, Springfield')).toBe(true);
+    expect(okStr('Acme Inc.', 'Vendor: Acme Inc')).toBe(true);
+    expect(okStr('Acme Inc', 'Vendor: Acme Inc.')).toBe(true);
   });
 });

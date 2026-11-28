@@ -1,13 +1,24 @@
 import { MAX_ATTEMPTS } from '@lomi/core';
 import { sweepExpiredLeases } from '@lomi/db';
 import type { PrismaClient } from '@lomi/db';
+import { writeFile } from 'node:fs/promises';
+import { DEFAULT_HEARTBEAT_FILE, DEFAULT_RECONCILE_BATCH_SIZE } from './config.js';
 import type { Logger } from './config.js';
 import { requeueNotConfigured } from './fail.js';
+
+interface QueuedRow {
+  id: string;
+  attempt: number;
+  // Text, not Date: created_at has microseconds and a JS Date would truncate the cursor.
+  createdAt: string;
+}
 
 export interface ReconcilerDeps {
   prisma: PrismaClient;
   log: Logger;
   enqueue: (versionId: string, attempt: number, delayMs?: number) => Promise<void>;
+  batchSize?: number;
+  heartbeatFile?: string;
 }
 
 /**
@@ -17,6 +28,8 @@ export interface ReconcilerDeps {
  */
 export function createReconciler(deps: ReconcilerDeps) {
   const { prisma, log, enqueue } = deps;
+  const batchSize = deps.batchSize ?? DEFAULT_RECONCILE_BATCH_SIZE;
+  const heartbeatFile = deps.heartbeatFile ?? DEFAULT_HEARTBEAT_FILE;
 
   async function reconcileOnce(): Promise<void> {
     const swept = await sweepExpiredLeases(prisma);
@@ -34,18 +47,46 @@ export function createReconciler(deps: ReconcilerDeps) {
       );
     }
 
-    // Every queued row that still has attempts left.
-    const queued = await prisma.$queryRaw<{ id: string; attempt: number }[]>`
-      SELECT id::text AS id, attempt FROM document_versions
-      WHERE status = 'queued' AND attempt < attempt_limit
-    `;
-    await Promise.all(queued.map((row) => enqueue(row.id, row.attempt)));
+    await enqueueQueuedRows();
+  }
+
+  /** Oldest first, one page at a time; enqueueing leaves the status alone, so the keyset moves the page on. */
+  async function enqueueQueuedRows(): Promise<void> {
+    let cursor: { createdAt: string; id: string } | null = null;
+    for (;;) {
+      const page: QueuedRow[] = cursor
+        ? await prisma.$queryRaw<QueuedRow[]>`
+            SELECT id::text AS id, attempt, created_at::text AS "createdAt" FROM document_versions
+            WHERE status = 'queued' AND attempt < attempt_limit
+              AND (created_at, id) > (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)
+            ORDER BY created_at, id LIMIT ${batchSize}
+          `
+        : await prisma.$queryRaw<QueuedRow[]>`
+            SELECT id::text AS id, attempt, created_at::text AS "createdAt" FROM document_versions
+            WHERE status = 'queued' AND attempt < attempt_limit
+            ORDER BY created_at, id LIMIT ${batchSize}
+          `;
+      await Promise.all(page.map((row) => enqueue(row.id, row.attempt)));
+      const last = page[page.length - 1];
+      if (!last || page.length < batchSize) return;
+      cursor = { createdAt: last.createdAt, id: last.id };
+    }
+  }
+
+  // Touched only after a whole successful pass, so a stuck or failing loop lets the file go stale.
+  async function touchHeartbeat(): Promise<void> {
+    try {
+      await writeFile(heartbeatFile, String(Date.now()));
+    } catch (err) {
+      log.warn({ err: err }, 'heartbeat file not written');
+    }
   }
 
   /** Never throws: a failed pass is logged and the next tick tries again. */
   async function safeReconcile(): Promise<void> {
     try {
       await reconcileOnce();
+      await touchHeartbeat();
     } catch (err) {
       log.error({ err: err }, 'reconcile failed');
     }

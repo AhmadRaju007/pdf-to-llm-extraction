@@ -20,6 +20,8 @@ async function main(): Promise<void> {
     redisUrl: env.redisUrl,
     ...(env.prefix ? { prefix: env.prefix } : {}),
     concurrency: env.concurrency,
+    reconcileBatchSize: env.reconcileBatchSize,
+    heartbeatFile: env.heartbeatFile,
     ...(made.ok ? { extractor: made.extractor } : { extractorError: made.error }),
   });
 

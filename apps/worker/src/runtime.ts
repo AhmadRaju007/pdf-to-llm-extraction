@@ -20,6 +20,8 @@ export interface WorkerRuntimeOptions extends Partial<WorkerTimings> {
   prefix?: string;
   concurrency?: number;
   log?: Logger;
+  reconcileBatchSize?: number;
+  heartbeatFile?: string;
 }
 
 export interface WorkerRuntime {
@@ -87,7 +89,13 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
     log,
     enqueue,
   });
-  const reconciler = createReconciler({ prisma, log, enqueue });
+  const reconciler = createReconciler({
+    prisma,
+    log,
+    enqueue,
+    ...(opts.reconcileBatchSize ? { batchSize: opts.reconcileBatchSize } : {}),
+    ...(opts.heartbeatFile ? { heartbeatFile: opts.heartbeatFile } : {}),
+  });
 
   function scheduleTick(): void {
     if (stopped) return;

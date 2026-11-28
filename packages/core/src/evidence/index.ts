@@ -1,3 +1,5 @@
+import { foldCharacters } from '../text/normalise.js';
+
 export interface EvidenceMatch {
   start: number;
   end: number;
@@ -64,7 +66,7 @@ function collapseWithMap(text: string): { collapsed: string; map: number[] } {
 }
 
 export function findEvidence(text: string, quote: string): EvidenceResult {
-  const q = collapseWhitespace(quote).trim();
+  const q = collapseWhitespace(foldCharacters(quote)).trim();
   if (q.replace(/\s/g, '').length < MIN_EVIDENCE_CHARS) {
     return { ok: false, reason: 'evidence_too_short' };
   }

@@ -382,10 +382,11 @@ export function createProcessor(deps: ProcessorDeps) {
       return 'released';
     }
     const retryDelayMs = timings.retryDelayMs(job.ref.attempt);
+    // Delayed job first: once the row is queued, a reconcile pass would add this job id with no delay.
+    await enqueue(job.ref.versionId, job.ref.attempt, retryDelayMs);
     const ok = await releaseVersion(prisma, job.ref, code, message, call);
     if (!ok) return abandoned(job, 'release fenced out');
     logCodedError(job, code === 'internal_error' ? 'error' : 'warn', code, message, error, { retryDelayMs });
-    await enqueue(job.ref.versionId, job.ref.attempt, retryDelayMs);
     job.log.info({ fromStatus: 'extracting', toStatus: 'queued', code, retryDelayMs }, 'status changed');
     return 'requeued';
   }

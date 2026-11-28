@@ -29,6 +29,20 @@ export interface WorkerEnv {
   redisUrl: string;
   prefix: string | undefined;
   concurrency: number;
+  reconcileBatchSize: number;
+  heartbeatFile: string;
+}
+
+export const DEFAULT_RECONCILE_BATCH_SIZE = 500;
+export const DEFAULT_HEARTBEAT_FILE = '/tmp/lomi-worker-heartbeat';
+
+function readPositiveInt(env: Record<string, string | undefined>, name: string, fallback: number): number {
+  const raw = env[name];
+  const parsed = raw === undefined || raw === '' ? fallback : Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`${name} must be a positive integer, got "${raw}"`);
+  }
+  return parsed;
 }
 
 export function readWorkerEnv(env: Record<string, string | undefined>): WorkerEnv {
@@ -36,16 +50,15 @@ export function readWorkerEnv(env: Record<string, string | undefined>): WorkerEn
   if (!databaseUrl) throw new Error('DATABASE_URL is not set');
   const redisUrl = env.REDIS_URL;
   if (!redisUrl) throw new Error('REDIS_URL is not set');
-  const raw = env.WORKER_CONCURRENCY;
-  const parsed = raw === undefined || raw === '' ? 4 : Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`WORKER_CONCURRENCY must be a positive integer, got "${raw}"`);
-  }
+  const concurrency = readPositiveInt(env, 'WORKER_CONCURRENCY', 4);
+  const reconcileBatchSize = readPositiveInt(env, 'RECONCILE_BATCH_SIZE', DEFAULT_RECONCILE_BATCH_SIZE);
   return {
     databaseUrl,
     redisUrl,
     prefix: env.BULLMQ_PREFIX && env.BULLMQ_PREFIX !== '' ? env.BULLMQ_PREFIX : undefined,
-    concurrency: parsed,
+    concurrency,
+    reconcileBatchSize,
+    heartbeatFile: env.WORKER_HEARTBEAT_FILE || DEFAULT_HEARTBEAT_FILE,
   };
 }
 

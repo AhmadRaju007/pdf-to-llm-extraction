@@ -42,46 +42,38 @@ export function findUnusualWhitespace(text: string): InvisibleCharHit[] {
   return hits;
 }
 
-/**
- * Applied once at parse time. The result is exactly what the model sees and what
- * evidence is validated and displayed against. Does not collapse spaces or trim lines.
- */
-export function normaliseText(raw: string): { text: string; warnings: ParseWarning[] } {
-  const warnings: ParseWarning[] = [];
+interface FoldCounts {
+  invisible: Record<string, number>;
+  invisibleCount: number;
+  whitespaceCount: number;
+}
+
+function foldWithCounts(raw: string): { text: string; counts: FoldCounts } {
+  const counts: FoldCounts = { invisible: {}, invisibleCount: 0, whitespaceCount: 0 };
 
   const unified = raw.replace(/\r\n?/g, '\n');
 
   // 1. strip invisible characters (before NFKC)
-  const stripped: Record<string, number> = {};
-  let strippedCount = 0;
   let afterStrip = '';
   for (const ch of unified) {
     const cp = ch.codePointAt(0) as number;
     if (isInvisibleCodePoint(cp)) {
       const label = formatCodePoint(cp);
-      stripped[label] = (stripped[label] ?? 0) + 1;
-      strippedCount++;
+      counts.invisible[label] = (counts.invisible[label] ?? 0) + 1;
+      counts.invisibleCount++;
     } else {
       afterStrip += ch;
     }
   }
-  if (strippedCount > 0) {
-    warnings.push({
-      code: 'invisible_chars_stripped',
-      count: strippedCount,
-      codepoints: Object.keys(stripped).toSorted(),
-    });
-  }
 
   // 2. unusual whitespace (counted on the stripped text, before NFKC folds most of it into U+0020),
   //    plus U+2033, which NFKC would otherwise decompose into two U+2032 primes
-  let wsCount = 0;
   let preNfkc = '';
   for (const ch of afterStrip) {
     const cp = ch.codePointAt(0) as number;
     if (UNUSUAL_WHITESPACE.has(cp)) {
       preNfkc += ' ';
-      wsCount++;
+      counts.whitespaceCount++;
     } else {
       preNfkc += cp === 0x2033 ? '"' : ch;
     }
@@ -96,12 +88,35 @@ export function normaliseText(raw: string): { text: string; warnings: ParseWarni
     const cp = ch.codePointAt(0) as number;
     if (UNUSUAL_WHITESPACE.has(cp)) {
       out += ' ';
-      wsCount++;
+      counts.whitespaceCount++;
     } else {
       out += QUOTE_DASH_FOLD.get(cp) ?? ch;
     }
   }
-  if (wsCount > 0) warnings.push({ code: 'unusual_whitespace_replaced', count: wsCount });
+  return { text: out, counts };
+}
+
+/** The character-level folds normaliseText applies, so a model quote can be matched against stored text. */
+export function foldCharacters(input: string): string {
+  return foldWithCounts(input).text;
+}
+
+/**
+ * Applied once at parse time. The result is exactly what the model sees and what
+ * evidence is validated and displayed against. Does not collapse spaces or trim lines.
+ */
+export function normaliseText(raw: string): { text: string; warnings: ParseWarning[] } {
+  const warnings: ParseWarning[] = [];
+  const { text: out, counts } = foldWithCounts(raw);
+
+  if (counts.invisibleCount > 0) {
+    warnings.push({
+      code: 'invisible_chars_stripped',
+      count: counts.invisibleCount,
+      codepoints: Object.keys(counts.invisible).toSorted(),
+    });
+  }
+  if (counts.whitespaceCount > 0) warnings.push({ code: 'unusual_whitespace_replaced', count: counts.whitespaceCount });
 
   const matches = findInstructionLike(out);
   if (matches.length > 0) warnings.push({ code: 'instruction_like_text', matches });
