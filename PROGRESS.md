@@ -2,7 +2,7 @@
 
 - **Overall:** 4 / 49 slices done (8%)
 - **Step in progress:** 1. Scaffold, compose, schema, migration, seed, fixture audit
-- **Last update:** 2026-11-28 14:33 UTC
+- **Last update:** 2026-11-28 14:40 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -89,5 +89,5 @@ is `done` only after opus reviewed the diff and the named check passed.
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
 | 7.1 README | opus | todo | |
-| 7.2 GitHub Actions CI | implementer | todo | |
+| 7.2 GitHub Actions CI | implementer | in progress | workflow written; `actionlint` (docker rhysd/actionlint) exit 0; not done until a run on GitHub is green |
 | 7.3 final push + CI green | opus | todo | |

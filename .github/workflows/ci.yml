@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEST_DATABASE_ADMIN_URL: postgresql://lomi:lomi@localhost:54329/lomi
+      DATABASE_URL: postgresql://lomi:lomi@localhost:54329/lomi
+      REDIS_URL: redis://localhost:63799
+      TEST_REDIS_URL: redis://localhost:63799
+      LLM_PROVIDER: fake
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lomi
+          POSTGRES_PASSWORD: lomi
+          POSTGRES_DB: lomi
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U lomi -d lomi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 63799:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm version is read from the packageManager field in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Set Redis maxmemory-policy to noeviction
+        run: |
+          id="$(docker ps --filter ancestor=redis:8-alpine --format '{{.ID}}' | head -n 1)"
+          test -n "$id"
+          docker exec "$id" redis-cli CONFIG SET maxmemory-policy noeviction
+          docker exec "$id" redis-cli CONFIG GET maxmemory-policy
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm turbo run lint
+
+      - name: Typecheck
+        run: pnpm turbo run typecheck
+
+      - name: Test
+        run: pnpm turbo run test
+
+      - name: Build
+        run: pnpm turbo run build

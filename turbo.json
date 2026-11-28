@@ -19,7 +19,7 @@
       "dependsOn": ["^build"],
       "outputs": [],
       "cache": false,
-      "env": ["DATABASE_URL", "TEST_DATABASE_URL", "REDIS_URL", "TEST_REDIS_URL"],
+      "env": ["DATABASE_URL", "TEST_DATABASE_URL", "TEST_DATABASE_ADMIN_URL", "REDIS_URL", "TEST_REDIS_URL"],
       "passThroughEnv": ["LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL", "LLM_FAKE_*"]
     },
     "dev": {
