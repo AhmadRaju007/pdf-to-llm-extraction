@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 4 / 49 slices done (8%)
-- **Step in progress:** 1. Scaffold, compose, schema, migration, seed, fixture audit
-- **Last update:** 2026-11-28 14:40 UTC
+- **Overall:** 8 / 49 slices done (16%)
+- **Step in progress:** 2. core with unit tests
+- **Last update:** 2026-11-28 14:55 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -16,10 +16,10 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 1.2 compose: postgres 17 + redis (noeviction, no volume) with healthchecks | implementer | done | `docker compose up -d --wait postgres redis` both healthy; `redis-cli CONFIG GET maxmemory-policy` = noeviction |
 | 1.3 db: prisma schema + migration with CHECKs and uniques | implementer | done | schema + migration reviewed line by line; `prisma migrate diff --exit-code` no difference; `turbo run test --filter=@lomi/db` 8 probe tests (gap without reason, found without evidence, correction without value, dup version_id+field, dup document_id+version, review UPDATE/DELETE, extracting without lease) |
 | 1.4 db: insert-only seed of v1 per manifest doc | implementer | done | `seed.test.ts`: seed twice -> 3 documents, 3 v1 versions queued, sha256 equals file on disk |
-| 1.5 core: text normalisation, invisible chars, instruction-like patterns | implementer | in progress | |
-| 1.6 extraction: unpdf parse + text snapshots | implementer | in progress | |
-| 1.7 extraction: fixture audit library + scripts/audit-fixtures.ts | implementer | in progress | |
-| 1.8 run audit -> docs/fixture-audit.md, shown to user | opus | todo | |
+| 1.5 core: text normalisation, invisible chars, instruction-like patterns | implementer | done | `turbo run test --filter=@lomi/core` 31 tests: every code point range stripped, NBSP/thin space, quote/dash fold, idempotence, each instruction pattern, none fire on fixtures; `types: []` build rejects Node APIs |
+| 1.6 extraction: unpdf parse + text snapshots | implementer | done | `parse.test.ts`: fresh parse equals snapshot for 4 PDFs; lease keeps `(24)\nmonths`; garbage bytes -> invalid_file. Parser `unpdf@2.2.3 (pdfjs 6.5.438)` |
+| 1.7 extraction: fixture audit library + scripts/audit-fixtures.ts | implementer | done | `audit.test.ts`: one synthetic PDF per finding class flagged by the right check (56 extraction tests total) |
+| 1.8 run audit -> docs/fixture-audit.md, shown to user | opus | done | `pnpm --filter @lomi/scripts audit:fixtures`: 4 files, 0 high / 0 medium; decoded stream text matches my own zlib inflate of the 4 content streams |
 
 ## Step 2: core with unit tests
 
