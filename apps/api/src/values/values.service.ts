@@ -35,6 +35,7 @@ export class ValuesService {
 
     try {
       const outcome = await this.prisma.client.$transaction(async (tx): Promise<Outcome> => {
+        await tx.$queryRaw`SELECT id FROM extracted_values WHERE id = ${valueId}::uuid FOR UPDATE`;
         const value = await tx.extractedValue.findUnique({
           where: { id: valueId },
           select: {
@@ -85,14 +86,20 @@ export class ValuesService {
           correctedValue = canon.value;
         }
 
-        await tx.review.create({
-          data: {
-            valueId,
-            decision: input.decision,
-            correctedValue,
-            note: input.note?.trim() || null,
-          },
+        const note = input.note?.trim() || null;
+        const latest = await tx.review.findFirst({
+          where: { valueId },
+          orderBy: { seq: 'desc' },
+          select: { decision: true, correctedValue: true, note: true },
         });
+        const isRepeat =
+          latest !== null &&
+          latest.decision === input.decision &&
+          latest.correctedValue === correctedValue &&
+          latest.note === note;
+        if (!isRepeat) {
+          await tx.review.create({ data: { valueId, decision: input.decision, correctedValue, note } });
+        }
         const row = await tx.extractedValue.findUniqueOrThrow({
           where: { id: valueId },
           include: valueInclude,

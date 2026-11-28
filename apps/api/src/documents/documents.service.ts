@@ -33,7 +33,12 @@ export interface UploadAccepted {
   documentId: string;
   versionId: string;
   version: number;
-  status: 'queued';
+  status: string;
+}
+
+export interface VersionUploadOutcome {
+  accepted: UploadAccepted;
+  created: boolean;
 }
 
 const PDF_MAGIC = '%PDF-';
@@ -98,7 +103,7 @@ export class DocumentsService {
     }
   }
 
-  async uploadVersion(documentId: string, file: UploadedFile | undefined): Promise<Result<UploadAccepted>> {
+  async uploadVersion(documentId: string, file: UploadedFile | undefined): Promise<Result<VersionUploadOutcome>> {
     const checked = checkPdf(file);
     if (!checked.ok) return checked;
     const pdf = checked.data;
@@ -108,6 +113,16 @@ export class DocumentsService {
           SELECT current_version FROM documents WHERE id = ${documentId} FOR UPDATE`;
         const current = locked[0]?.current_version;
         if (current === undefined) return null;
+
+        const currentFile = await tx.$queryRaw<{ id: string; file_sha256: string; status: string }[]>`
+          SELECT id::text AS id, file_sha256, status::text AS status
+          FROM document_versions
+          WHERE document_id = ${documentId} AND version = ${current}`;
+        const existing = currentFile[0];
+        if (existing && existing.file_sha256 === sha256Of(pdf.buffer)) {
+          return { kind: 'unchanged', versionId: existing.id, version: current, status: existing.status } as const;
+        }
+
         const next = current + 1;
         // The status guard is part of the write: failVersion, releaseVersion and the sweep do not
         // lock the documents row, so a version may leave queued/extracting at any moment. Only rows
@@ -140,9 +155,13 @@ export class DocumentsService {
           select: { id: true },
         });
         await tx.document.update({ where: { id: documentId }, data: { currentVersion: next } });
-        return { versionId: v.id, version: next, superseded: open };
+        return { kind: 'created', versionId: v.id, version: next, superseded: open } as const;
       }, TX_OPTIONS);
       if (!created) return documentNotFound();
+      if (created.kind === 'unchanged') {
+        const accepted = { documentId, versionId: created.versionId, version: created.version, status: created.status };
+        return ok({ accepted, created: false });
+      }
       for (const o of created.superseded) {
         this.statusChanged({
           versionId: o.id,
@@ -160,7 +179,8 @@ export class DocumentsService {
         toStatus: 'queued',
       });
       void this.queue.enqueue(created.versionId, 0);
-      return ok({ documentId, versionId: created.versionId, version: created.version, status: 'queued' });
+      const accepted = { documentId, versionId: created.versionId, version: created.version, status: 'queued' };
+      return ok({ accepted, created: true });
     } catch (e) {
       return mapPrismaError(e, { P2003: 'document_not_found', P2025: 'document_not_found' });
     }
@@ -406,13 +426,17 @@ function retryRefusal(status: string): string {
   }
 }
 
+function sha256Of(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
 function versionData(documentId: string, version: number, file: UploadedFile) {
   return {
     documentId,
     version,
     fileName: file.originalname,
     fileBytes: new Uint8Array(file.buffer),
-    fileSha256: createHash('sha256').update(file.buffer).digest('hex'),
+    fileSha256: sha256Of(file.buffer),
     byteSize: file.buffer.length,
     status: 'queued' as const,
   };

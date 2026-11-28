@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { ok } from '@lomi/core';
 import { respond } from '../common/http.js';
 import { DocumentsService } from './documents.service.js';
 
@@ -30,7 +31,10 @@ export class DocumentsController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return respond(res, await this.documents.uploadVersion(id, file), 202);
+    const result = await this.documents.uploadVersion(id, file);
+    if (!result.ok) return respond(res, result);
+    const { accepted, created } = result.data;
+    return respond(res, ok(accepted), created ? 202 : 200);
   }
 
   @Get(':id/progress')

@@ -161,7 +161,7 @@ describe("new versions", () => {
     expect(old.status).toBe("superseded");
     expect(old.leaseExpiresAt).toBeNull();
 
-    const third = await uploadVersion(t, documentId, pdf("two")); // identical bytes still a new version
+    const third = await uploadVersion(t, documentId, pdf("three"));
     expect(third.body.data.version).toBe(3);
     expect(
       (await prisma.documentVersion.findUniqueOrThrow({ where: { id: v2 } }))
@@ -226,6 +226,54 @@ describe("new versions", () => {
       (await prisma.document.findUniqueOrThrow({ where: { id: documentId } }))
         .currentVersion,
     ).toBe(21);
+  });
+
+  it("20 concurrent identical uploads of new bytes create exactly one new version", async () => {
+    const { documentId } = await uploadDocument(t);
+    const sameBytes = pdf("identical-new-bytes");
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => uploadVersion(t, documentId, sameBytes)),
+    );
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((status) => status === 202)).toHaveLength(1);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(19);
+    const versionIds = new Set(results.map((r) => r.body.data.versionId));
+    expect(versionIds.size).toBe(1);
+    expect(new Set(results.map((r) => r.body.data.version))).toEqual(new Set([2]));
+
+    expect(await prisma.documentVersion.count({ where: { documentId } })).toBe(2);
+    const document = await prisma.document.findUniqueOrThrow({ where: { id: documentId } });
+    expect(document.currentVersion).toBe(2);
+  });
+
+  it("re-uploading the bytes of the current version returns it with 200 and writes nothing", async () => {
+    const bytes = pdf("same-as-current");
+    const { documentId, versionId } = await uploadDocument(t, "invoice", bytes);
+    await q.queue.obliterate({ force: true });
+    const before = await prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId } });
+
+    const res = await uploadVersion(t, documentId, bytes);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      data: { documentId, versionId, version: 1, status: "queued" },
+    });
+    expect(await prisma.documentVersion.count({ where: { documentId } })).toBe(1);
+    const after = await prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId } });
+    expect(after.status).toBe(before.status);
+    expect(after.updatedAt).toEqual(before.updatedAt);
+    expect(await prisma.extractionRun.count({ where: { versionId } })).toBe(0);
+    await sleep(200);
+    expect(await q.queue.getJob(`extract-${versionId}-0`)).toBeUndefined();
+  });
+
+  it("POST /documents twice with the same file still makes two documents", async () => {
+    const bytes = pdf("twice");
+    const first = await uploadDocument(t, "invoice", bytes);
+    const second = await uploadDocument(t, "invoice", bytes);
+    expect(second.documentId).not.toBe(first.documentId);
+    expect(second.versionId).not.toBe(first.versionId);
   });
 });
 
@@ -574,6 +622,72 @@ describe("reviews and progress", () => {
     expect(third.body.data.review.correctedValue).toBeNull();
     expect(await prisma.review.count({ where: { valueId: id } })).toBe(3);
     expect(versionId).toBeTruthy();
+  });
+
+  describe("the same review twice", () => {
+    async function reviewTwice(ids: Record<string, string>, field: string, first: object, second: object) {
+      const id = ids[field] as string;
+      const one = await t.http.post(`/values/${id}/review`).send(first);
+      const two = await t.http.post(`/values/${id}/review`).send(second);
+      return { id, one, two };
+    }
+
+    it("a double approve leaves one review row and both responses are equal views", async () => {
+      const { ids } = await extractedDoc();
+      const { id, one, two } = await reviewTwice(
+        ids,
+        "invoice_number",
+        { decision: "approved" },
+        { decision: "approved" },
+      );
+      expect(one.status).toBe(201);
+      expect(two.status).toBe(one.status);
+      expect(two.body).toEqual(one.body);
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(1);
+    });
+
+    it("two concurrent identical approves leave one review row and equal views", async () => {
+      const { ids } = await extractedDoc();
+      const id = ids.vendor_name as string;
+      const results = await Promise.all(
+        Array.from({ length: 2 }, () => t.http.post(`/values/${id}/review`).send({ decision: "approved" })),
+      );
+      expect(results.map((r) => r.status)).toEqual([201, 201]);
+      expect(results[1]?.body).toEqual(results[0]?.body);
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(1);
+    });
+
+    it("the same correction twice leaves one row", async () => {
+      const { ids } = await extractedDoc();
+      const correction = { decision: "corrected", correctedValue: "1250.5" };
+      const { id, one, two } = await reviewTwice(ids, "total_amount", correction, correction);
+      expect(one.status).toBe(201);
+      expect(two.body).toEqual(one.body);
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(1);
+    });
+
+    it("the same decision with a different note writes a second row", async () => {
+      const { ids } = await extractedDoc();
+      const { id } = await reviewTwice(
+        ids,
+        "issue_date",
+        { decision: "approved", note: "first" },
+        { decision: "approved", note: "second" },
+      );
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(2);
+    });
+
+    it("a whitespace-only note counts as no note", async () => {
+      const { ids } = await extractedDoc();
+      const { id, one, two } = await reviewTwice(
+        ids,
+        "invoice_number",
+        { decision: "approved" },
+        { decision: "approved", note: "  " },
+      );
+      expect(two.body).toEqual(one.body);
+      expect(await prisma.review.count({ where: { valueId: id } })).toBe(1);
+    });
   });
 
   it("stores the canonical form of a correction", async () => {

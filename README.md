@@ -11,8 +11,11 @@ Prerequisites: Docker. For development also Node 24 (`.nvmrc`) and pnpm 10.33 (`
 
 ```sh
 cp .env.example .env      # then set LLM_API_KEY
-docker compose up --build
+docker compose up
 ```
+
+Every image is built from the current source on each `up` (`pull_policy: build` in `docker-compose.yml`), so
+`--build` is not needed.
 
 | What | URL |
 |---|---|
@@ -21,8 +24,8 @@ docker compose up --build
 
 The defaults avoid 3000, 5432, 6379 and 8080, which were busy on the build machine. All are overridable:
 `WEB_PORT`, `API_PORT`, `POSTGRES_PORT` (54329), `REDIS_PORT` (63799). `VITE_API_URL` is a build argument of the web
-image (`docker-compose.yml`), so a changed `API_PORT` only reaches the web app when the image is built:
-`docker compose up --build` does it, plain `up` only when no web image exists yet.
+image (`docker-compose.yml`), so a changed `API_PORT` reaches the web app when the image is rebuilt, which every
+`docker compose up` does.
 
 The API accepts browser requests from `http://localhost:<WEB_PORT>` and `http://127.0.0.1:<WEB_PORT>` (`WEB_ORIGIN` in
 `docker-compose.yml`; `apps/api/test/web-origin.test.ts`).
@@ -432,8 +435,9 @@ Worker:
 
 API:
 
-- Two POSTs about 5 ms apart from a script can create two reviews, two versions or two documents. A human click sends
-  one. Retry is guarded.
+- Two `POST /documents` with the same file make two documents, on purpose. A new version with the bytes of the current
+  one returns that version with 200 and writes nothing, and a review equal to the latest one writes no row
+  (`api/test/behaviour.test.ts`, 20 concurrent identical uploads make one version). Retry is guarded.
 
 Web:
 
