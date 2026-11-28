@@ -145,7 +145,7 @@ export async function markExtracted(
   versionId: string,
   parsedText: string,
   values: SeedValue[],
-  warnings: string[] = [],
+  warnings: unknown[] = [],
 ): Promise<Record<string, string>> {
   await prisma.documentVersion.update({
     where: { id: versionId },
@@ -153,7 +153,7 @@ export async function markExtracted(
       status: 'extracted',
       parsedText,
       parser: 'unpdf',
-      warnings,
+      warnings: warnings as never[],
       extractedAt: new Date(),
       leaseExpiresAt: null,
     },

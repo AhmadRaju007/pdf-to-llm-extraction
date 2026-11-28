@@ -74,8 +74,94 @@ describe('numbersInText / valueInEvidence', () => {
     expect(valueInEvidence('number', '24', 'twenty-four (24)\nmonths')).toBe(true);
     expect(valueInEvidence('money', '235.00', 'rent of $2,350.00')).toBe(false);
   });
-  it('other types are not number-checked', () => {
-    expect(valueInEvidence('date', '2025-03-01', 'March 1, 2025')).toBe(true);
-    expect(valueInEvidence('string', 'x', 'y')).toBe(true);
+});
+
+const ok = (value: string, quote: string): boolean => valueInEvidence('date', value, quote);
+
+describe('valueInEvidence: dates', () => {
+  it.each([
+    ['2025-09-14', 'Issue Date: 2025-09-14'],
+    ['2025-03-01', 'commencing on March 1, 2025'],
+    ['2025-03-01', 'commencing on March 1 2025'],
+    ['2025-03-01', 'on 1 March 2025 and'],
+    ['2025-03-01', 'on Mar 1, 2025'],
+    ['2025-03-01', 'on Mar. 1, 2025'],
+    ['2025-03-01', 'on MARCH 1st, 2025'],
+    ['2025-03-02', 'on 2nd March 2025'],
+    ['2025-03-03', 'on march 3rd, 2025'],
+    ['2025-03-04', 'on Mar 4th, 2025'],
+    ['2025-09-14', 'on Sept 14, 2025'],
+    ['2025-09-14', 'on Sept. 14, 2025'],
+    ['2025-09-14', 'on 14 SEPTEMBER 2025'],
+  ])('recognises %s in %j', (value, quote) => {
+    expect(ok(value, quote)).toBe(true);
+  });
+  it('accepts either reading of an ambiguous numeric date', () => {
+    expect(ok('2025-03-01', 'due 03/01/2025')).toBe(true);
+    expect(ok('2025-01-03', 'due 03/01/2025')).toBe(true);
+    expect(ok('2025-03-01', 'due 3-1-2025')).toBe(true);
+    expect(ok('2025-01-03', 'due 3-1-2025')).toBe(true);
+    expect(ok('2025-03-01', 'due 01.03.2025')).toBe(true);
+    expect(ok('2025-01-03', 'due 01.03.2025')).toBe(true);
+    expect(ok('2025-04-01', 'due 03/01/2025')).toBe(false);
+  });
+  it('rejects a date that is not in the quote', () => {
+    expect(ok('2025-01-01', 'Issue Date: 2025-09-14')).toBe(false);
+    expect(ok('2025-04-01', 'commencing on March 1, 2025')).toBe(false);
+    expect(ok('2024-03-01', 'commencing on March 1, 2025')).toBe(false);
+  });
+  it('does not count impossible calendar dates', () => {
+    expect(ok('2025-02-30', 'on February 30, 2025')).toBe(false);
+    expect(ok('2025-02-30', 'on 2025-02-30')).toBe(false);
+    expect(ok('2025-13-01', 'on 13/01/2025 or 2025-13-01')).toBe(false);
+  });
+  it('does not recognise two-digit years', () => {
+    expect(ok('2025-03-01', 'on 03/01/25')).toBe(false);
+    expect(ok('2025-03-01', 'on March 1, 25')).toBe(false);
+  });
+  it('accepts the value when it is the second date in the quote', () => {
+    expect(ok('2025-10-14', 'from 2025-09-14 until October 14, 2025')).toBe(true);
+    expect(ok('2025-09-14', 'from 2025-09-14 until October 14, 2025')).toBe(true);
+    expect(ok('2025-11-14', 'from 2025-09-14 until October 14, 2025')).toBe(false);
+  });
+});
+
+const okStr = (value: string, quote: string): boolean => valueInEvidence('string', value, quote);
+
+describe('valueInEvidence: strings', () => {
+  it('finds the value as a substring of the quote', () => {
+    expect(okStr('INV-2025-0847', 'Invoice Number: INV-2025-0847')).toBe(true);
+    expect(okStr('Eastport-Harborview Submarket', 'Market Area: Eastport-Harborview Submarket')).toBe(true);
+  });
+  it('folds case', () => {
+    expect(okStr('Meridian Office Supplies LLC', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(true);
+  });
+  it('folds curly and ASCII apostrophes and dashes both ways', () => {
+    expect(okStr("O'Brien", 'Tenant: O\u2019Brien Holdings')).toBe(true);
+    expect(okStr('O\u2019Brien', "Tenant: O'Brien Holdings")).toBe(true);
+    expect(okStr('Eastport-Harborview', 'Eastport\u2013Harborview Submarket')).toBe(true);
+    expect(okStr('Dana Okafor ("Tenant")', 'and Dana Okafor (\u201cTenant\u201d).')).toBe(true);
+  });
+  it('collapses whitespace and line breaks inside the quote', () => {
+    expect(okStr('Harborview Residential LP', 'between Harborview\nResidential LP ("Landlord")')).toBe(true);
+    expect(okStr('Harborview  Residential LP', 'between Harborview\n  Residential LP')).toBe(true);
+  });
+  it('applies NFKC', () => {
+    expect(okStr('Office', 'The \uFB01rst Office')).toBe(true);
+    expect(okStr('first', 'The \uFB01rst Office')).toBe(true);
+  });
+  it('matches whole tokens only, so a truncated value is rejected', () => {
+    expect(okStr('INV-2025-08', 'Invoice Number: INV-2025-0847')).toBe(false);
+    expect(okStr('Office Suppl', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
+    expect(okStr('ERIDIAN OFFICE', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
+    expect(okStr('Q3 202', 'Reporting Period: Q3 2025')).toBe(false);
+    expect(okStr('Office Supplies', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(true);
+    expect(okStr('Dana Okafor', 'Dana Okafor ("Tenant")')).toBe(true);
+  });
+  it('rejects a value that is not in the quote, with no fuzzy matching', () => {
+    expect(okStr('ACME CORP', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
+    expect(okStr('INV-2025-0848', 'Invoice Number: INV-2025-0847')).toBe(false);
+    expect(okStr('Meridian Office Supply', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
+    expect(okStr('Meridian Offices', 'MERIDIAN OFFICE SUPPLIES LLC')).toBe(false);
   });
 });

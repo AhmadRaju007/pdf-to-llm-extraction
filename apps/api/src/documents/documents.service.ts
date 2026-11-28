@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   createDocumentBody,
+  describeParseWarning,
   err,
   ERROR_MESSAGES,
   ok,
@@ -252,7 +253,7 @@ export class DocumentsService {
         attempt: version.attempt,
         errorCode: version.errorCode,
         errorMessage: version.errorMessage,
-        warnings: Array.isArray(version.warnings) ? version.warnings.map(String) : [],
+        warnings: Array.isArray(version.warnings) ? version.warnings.map(describeParseWarning) : [],
         parser: version.parser,
         parsedText: version.parsedText,
         createdAt: version.createdAt.toISOString(),

@@ -139,7 +139,7 @@ export const versionViewSchema = z.object({
   attempt: z.number().int(),
   errorCode: z.string().nullable(),
   errorMessage: z.string().nullable(),
-  warnings: z.array(z.string()),
+  warnings: z.array(z.object({ code: z.string(), message: z.string() })),
   parser: z.string().nullable(),
   parsedText: z.string().nullable(),
   createdAt: isoDate,

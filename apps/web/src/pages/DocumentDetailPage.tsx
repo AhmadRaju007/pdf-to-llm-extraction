@@ -152,7 +152,7 @@ export function DocumentDetailPage() {
           <AlertDescription>
             <ul className="list-disc pl-5">
               {version.warnings.map((w, i) => (
-                <li key={`${i}-${w}`}>{w}</li>
+                <li key={`${i}-${w.code}`}>{w.message}</li>
               ))}
             </ul>
           </AlertDescription>

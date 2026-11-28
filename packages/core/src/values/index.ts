@@ -1,4 +1,5 @@
 import type { FieldType } from '../registry/index.js';
+import { QUOTE_DASH_FOLD } from '../text/tables.js';
 
 export type CanonResult = { ok: true; value: string } | { ok: false };
 
@@ -126,8 +127,87 @@ export function numbersInText(evidence: string): string[] {
   return out;
 }
 
+// ---- dates in evidence ----
+
+const MONTH_NUMBER: ReadonlyMap<string, number> = new Map<string, number>([
+  ['january', 1], ['jan', 1],
+  ['february', 2], ['feb', 2],
+  ['march', 3], ['mar', 3],
+  ['april', 4], ['apr', 4],
+  ['may', 5],
+  ['june', 6], ['jun', 6],
+  ['july', 7], ['jul', 7],
+  ['august', 8], ['aug', 8],
+  ['september', 9], ['sept', 9], ['sep', 9],
+  ['october', 10], ['oct', 10],
+  ['november', 11], ['nov', 11],
+  ['december', 12], ['dec', 12],
+]);
+const MONTH_WORD = [...MONTH_NUMBER.keys()].toSorted((a, b) => b.length - a.length).join('|');
+
+const ISO_IN_TEXT = /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
+const MONTH_FIRST = new RegExp(
+  `(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?!\\d)`,
+  'giu',
+);
+const DAY_FIRST = new RegExp(
+  `(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_WORD})\\.?,?\\s+(\\d{4})(?!\\d)`,
+  'giu',
+);
+const NUMERIC_DATE = /(?<!\d)(\d{1,2})([/.-])(\d{1,2})\2(\d{4})(?!\d)/g;
+
+const pad = (n: number | string, width: number): string => String(n).padStart(width, '0');
+
+/** Every real calendar date written in the text, as ISO YYYY-MM-DD. Ambiguous numeric dates yield both readings. */
+export function datesInText(evidence: string): string[] {
+  const out: string[] = [];
+  const add = (y: string, m: number | string, d: number | string): void => {
+    const iso = `${pad(y, 4)}-${pad(m, 2)}-${pad(d, 2)}`;
+    if (isRealIsoDate(iso)) out.push(iso);
+  };
+  for (const m of evidence.matchAll(ISO_IN_TEXT)) add(m[1] ?? '', m[2] ?? '', m[3] ?? '');
+  for (const m of evidence.matchAll(MONTH_FIRST)) {
+    add(m[3] ?? '', MONTH_NUMBER.get((m[1] ?? '').toLowerCase()) ?? 0, m[2] ?? '');
+  }
+  for (const m of evidence.matchAll(DAY_FIRST)) {
+    add(m[3] ?? '', MONTH_NUMBER.get((m[2] ?? '').toLowerCase()) ?? 0, m[1] ?? '');
+  }
+  for (const m of evidence.matchAll(NUMERIC_DATE)) {
+    add(m[4] ?? '', m[1] ?? '', m[3] ?? ''); // month first
+    add(m[4] ?? '', m[3] ?? '', m[1] ?? ''); // day first
+  }
+  return out;
+}
+
+// ---- strings in evidence ----
+
+function foldForCompare(s: string): string {
+  let out = '';
+  for (const ch of s.normalize('NFKC')) {
+    out += QUOTE_DASH_FOLD.get(ch.codePointAt(0) ?? -1) ?? ch;
+  }
+  return out.toLocaleLowerCase('en').replace(/\s+/g, ' ').trim();
+}
+
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+/**
+ * `needle` occurs in `haystack` and is not cut out of a longer word: the characters on either side of
+ * the match are not letters or digits. A truncated value ("INV-2025-08" in "INV-2025-0847") is rejected.
+ */
+function containsAsTokens(haystack: string, needle: string): boolean {
+  if (needle === '') return false;
+  for (let i = haystack.indexOf(needle); i !== -1; i = haystack.indexOf(needle, i + 1)) {
+    const before = haystack[i - 1] ?? ' ';
+    const after = haystack[i + needle.length] ?? ' ';
+    if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) return true;
+  }
+  return false;
+}
+
 export function valueInEvidence(type: FieldType, canonicalValue: string, evidence: string): boolean {
-  if (type !== 'money' && type !== 'number' && type !== 'percent') return true;
+  if (type === 'date') return datesInText(evidence).includes(canonicalValue.trim());
+  if (type === 'string') return containsAsTokens(foldForCompare(evidence), foldForCompare(canonicalValue));
   const stripped = canonicalValue.trim().replace(/^(-?)\$/, '$1').replace(/%$/, '');
   const d = parseDecimal(stripped, true);
   if (!d) return false;

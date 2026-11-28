@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 59 / 79 slices done (74%)
+- **Overall:** 62 / 79 slices done (78%)
 - **Step in progress:** 9, fixes from the final review
 - **Last update:** 2026-11-28 16:58 UTC
 - **Cut or blocked:** nothing yet
@@ -111,9 +111,9 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 9.2 db sweep backstop: queued with attempt >= attempt_limit -> failed / attempts_exhausted, attempt untouched; every `status = 'queued'` write checked | implementer | done | `db/test/sweep.test.ts` (3/3 queued -> failed, 1/3 untouched) and `api/test/sweep.test.ts` (stuck row failed, not enqueued). Writes of queued: create, upload, retry, requeueNotConfigured (fresh budget), sweep (guarded), releaseVersion (now only below the limit) |
 | 9.3 api: upload closes open runs of the versions it supersedes, version_superseded (issue 10) | implementer | done | `api/test/behaviour.test.ts`: v1 extracting with an open run and no worker, upload v2 -> run finished, duration_ms, version_superseded; no open run on a non-extracting version |
 | 9.4 worker: prompt stored on the run row before the call (fenced, COALESCE on close); sweep and retry set duration_ms (issue 7) | implementer | done | `fencing.test.ts`: crash + lease expiry + sweep -> run lease_expired with request.user containing the invoice text and duration_ms; shutdown tests keep the request; `api/test/sweep.test.ts` retry close sets duration_ms. `turbo run lint typecheck test` worker/db/api: 22 / 13 / 67 tests |
-| 9.5 core: string and date values checked against their quote (issue 4) | implementer | todo |  |
-| 9.6 extraction: random prompt boundary per request, extract-v2 (issue 11) | implementer | todo |  |
-| 9.7 typed parse warnings {code, message} from the API, rendered (issue 2) | implementer | todo |  |
+| 9.5 core: string and date values checked against their quote (issue 4) | implementer | done | `turbo run test --filter=@lomi/core` 157 tests: 8 string/date fields with a real quote and an unrelated value -> `value_not_in_evidence`; all 16 expected values found on the real fixture text with live-run quotes; dates in ISO, month-name, ordinal and numeric (either reading) forms; strings folded (NFKC, case, quotes/dashes, whitespace) and matched as whole tokens (opus added: `INV-2025-08` rejected in `INV-2025-0847`); every fake output still found (extraction pipeline test) |
+| 9.6 extraction: random prompt boundary per request, extract-v2 (issue 11) | implementer | done | `prompt.test.ts`: text holding `</document>` + an instruction stays verbatim inside `<document-HEX>`...`</document-HEX>`, one open and one close tag, system prompt names the same boundary, two calls differ, boundary regenerated on collision; snapshot updated; `turbo run test --filter=@lomi/extraction` 192 tests, worker 22 |
+| 9.7 typed parse warnings {code, message} from the API, rendered (issue 2) | implementer | done | `describeWarning.test.ts` literal sentence per code; `scripts/test/adversarial.test.ts`: the injected fixture's instruction_like_text message contains the hidden `9,999.00` line, no `[object Object]`; `api/test/behaviour.test.ts` with a real warning object (red: `["[object Object]"]`); `DocumentDetailPage.test.tsx` renders the message. turbo lint/typecheck/test core, api, web, scripts, worker 19/19 |
 | 9.8 CORS for 127.0.0.1, not-configured message says `docker compose up -d worker` (issue 9) | implementer | todo |  |
 | 9.9 web: list at 390 px shows status, version, review progress | implementer | todo |  |
 | 9.10 web: corrected value prominent, original secondary | implementer | todo |  |
