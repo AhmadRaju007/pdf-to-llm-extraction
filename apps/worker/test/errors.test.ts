@@ -276,4 +276,38 @@ describe('error handling', () => {
     expect(runs.map((r) => r.errorCode)).toEqual(['llm_not_configured', null]);
     expect(await valuesOf(h.prisma, id)).toHaveLength(5);
   });
+
+  it('a document over the character budget fails with document_too_long before the model, and keeps its text', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub();
+    const outcome = await h.runtime({ extractor: stub, maxDocumentChars: 100 }).processVersion(id);
+    expect(outcome).toBe('failed');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', errorCode: 'document_too_long', attempt: 1 });
+    const length = (v.parsedText ?? '').length;
+    expect(length).toBeGreaterThan(100);
+    expect(v.errorMessage).toContain(length.toLocaleString('en-US'));
+    expect(v.errorMessage).toContain('100');
+    expect(stub.calls).toHaveLength(0);
+    expect(await runsOf(h.prisma, id)).toHaveLength(1);
+    expect(await valuesOf(h.prisma, id)).toHaveLength(0);
+  });
+
+  it('a retry that reuses the stored text is held to the same character budget', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub({ onCall: (n) => (n === 1 ? transientResult() : undefined) });
+    expect(await h.runtime({ extractor: stub }).processVersion(id)).toBe('requeued');
+    expect(stub.calls).toHaveLength(1);
+    const tight = createStub();
+    expect(await h.runtime({ extractor: tight, maxDocumentChars: 100 }).processVersion(id, 1)).toBe('failed');
+    expect(await versionRow(h.prisma, id)).toMatchObject({ status: 'failed', errorCode: 'document_too_long' });
+    expect(tight.calls).toHaveLength(0);
+  });
+
+  it('a document under the character budget still extracts', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub();
+    expect(await h.runtime({ extractor: stub, maxDocumentChars: 100_000 }).processVersion(id)).toBe('extracted');
+    expect(stub.calls).toHaveLength(1);
+  });
 });

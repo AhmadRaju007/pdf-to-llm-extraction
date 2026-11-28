@@ -322,6 +322,50 @@ describe('database_unavailable (503)', () => {
   });
 });
 
+describe('rate_limited (429)', () => {
+  const review = (app: TestApp) => app.http.post(`/values/${MISSING_UUID}/review`).send({ decision: 'maybe' });
+
+  it('answers the call over the limit with the envelope and Retry-After', async () => {
+    const { url } = await makeDatabase('lomi_test_api_throttle');
+    const limited = await makeApp({ databaseUrl: url, env: { THROTTLE_LIMIT: '3', THROTTLE_TTL_MS: '60000' } });
+    try {
+      for (let call = 0; call < 3; call++) expect((await review(limited)).status).toBe(400);
+      const res = await review(limited);
+      expectError(res, 429, 'rate_limited');
+      expect(res.body.message).toBe(ERROR_MESSAGES.rate_limited);
+      expect(typeof res.body.requestId).toBe('string');
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(limited.app.get(ErrorStats).internalErrors).toBe(0);
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('never throttles reads or retry under the low limit', async () => {
+    const { url } = await makeDatabase('lomi_test_api_throttle_reads');
+    const limited = await makeApp({ databaseUrl: url, env: { THROTTLE_LIMIT: '3' } });
+    try {
+      for (let call = 0; call < 10; call++) expect((await limited.http.get('/documents')).status).toBe(200);
+      for (let call = 0; call < 10; call++) {
+        const res = await limited.http.post(`/documents/${MISSING_UUID}/retry`);
+        expect(res.status).toBe(404);
+      }
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('lets every call through when THROTTLE_ENABLED is false', async () => {
+    const { url } = await makeDatabase('lomi_test_api_throttle_off');
+    const open = await makeApp({ databaseUrl: url, env: { THROTTLE_LIMIT: '3', THROTTLE_ENABLED: 'false' } });
+    try {
+      for (let call = 0; call < 10; call++) expect((await review(open)).status).toBe(400);
+    } finally {
+      await open.close();
+    }
+  });
+});
+
 describe('route_not_found (404)', () => {
   it('answers unknown routes with the envelope', async () => {
     const res = await t.http.get('/nothing/here');

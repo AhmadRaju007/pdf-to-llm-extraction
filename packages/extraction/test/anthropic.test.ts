@@ -71,7 +71,7 @@ describe('anthropic extractor', () => {
     const body = calls[0]?.body ?? {};
     expect(Object.keys(body).toSorted()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system']);
     expect(body.model).toBe('claude-opus-5-5');
-    expect(body.max_tokens).toBe(16000);
+    expect(body.max_tokens).toBe(7168);
     expect(body.system).toBe(r.system);
     expect(body.messages).toEqual([{ role: 'user', content: r.user }]);
     const oc = body.output_config as { format: { type: string; schema: { required: string[] } }; effort: string };
@@ -91,6 +91,17 @@ describe('anthropic extractor', () => {
     expect(calls[0]?.body.max_tokens).toBe(999);
     const oc = calls[0]?.body.output_config as { effort: string } | undefined;
     expect(oc?.effort).toBe('low');
+  });
+
+  it('max_tokens grows with the number of fields requested and is capped', async () => {
+    const maxTokensFor = async (type: 'invoice' | 'market_report'): Promise<unknown> => {
+      const { client, calls } = stub(async () => message());
+      const req = { ...request(), ...buildOutputSchema(type) };
+      await make(client).extract(req);
+      return calls[0]?.body.max_tokens;
+    };
+    expect(await maxTokensFor('invoice')).toBe(7168);
+    expect(await maxTokensFor('market_report')).toBe(8192);
   });
 
   it('success returns validated output and the raw body', async () => {
@@ -208,7 +219,7 @@ describe('anthropic extractor', () => {
       expect(Object.keys(sent).toSorted()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system']);
       expect(sent).toMatchObject({
         model: 'claude-opus-5-5',
-        max_tokens: 16000,
+        max_tokens: 7168,
         system: r.system,
         messages: [{ role: 'user', content: r.user }],
         output_config: { effort: 'medium', format: { type: 'json_schema' } },

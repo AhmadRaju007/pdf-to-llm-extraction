@@ -50,3 +50,12 @@ describe('CORS with a WEB_ORIGIN list', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
+
+describe('throttle config', () => {
+  it('defaults to enabled, 120 calls per 60 s, and ignores invalid numbers', () => {
+    const defaults = loadConfig({} as NodeJS.ProcessEnv);
+    expect([defaults.throttleEnabled, defaults.throttleLimit, defaults.throttleTtlMs]).toEqual([true, 120, 60000]);
+    const custom = loadConfig({ THROTTLE_ENABLED: 'false', THROTTLE_LIMIT: 'x', THROTTLE_TTL_MS: '5' } as NodeJS.ProcessEnv);
+    expect([custom.throttleEnabled, custom.throttleLimit, custom.throttleTtlMs]).toEqual([false, 120, 5]);
+  });
+});

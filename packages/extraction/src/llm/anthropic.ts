@@ -42,7 +42,14 @@ export interface AnthropicExtractorOptions {
   maxTokens?: number;
 }
 
-const DEFAULT_MAX_TOKENS = 16_000;
+const MAX_TOKENS_CAP = 16_000;
+// Headroom over a full answer (about 220 tokens for 6 fields) for long quotes and any reasoning at this effort.
+const BASE_TOKENS = 2048;
+const TOKENS_PER_FIELD = 1024;
+
+function maxTokensForFields(fieldCount: number): number {
+  return Math.min(MAX_TOKENS_CAP, BASE_TOKENS + TOKENS_PER_FIELD * fieldCount);
+}
 
 const jsonSafe = (v: unknown): unknown => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const redactJson = (v: unknown, key: string): unknown =>
@@ -59,7 +66,6 @@ const parseJsonOrText = (t: string | null): unknown => {
 
 export function createAnthropicExtractor(opts: AnthropicExtractorOptions): LlmExtractor {
   const effort = opts.effort ?? 'medium';
-  const maxTokens = opts.maxTokens ?? DEFAULT_MAX_TOKENS;
   const baseFetch = opts.fetch;
 
   return {
@@ -98,12 +104,14 @@ export function createAnthropicExtractor(opts: AnthropicExtractorOptions): LlmEx
         }) as unknown as AnthropicClientLike);
       const { signal, timedOut } = withTimeout(req.signal);
       try {
+        const format = zodOutputFormat(req.schema);
+        const fieldCount = Object.keys((format.schema as { properties?: object }).properties ?? {}).length;
         const body = {
           model: opts.model,
-          max_tokens: maxTokens,
+          max_tokens: opts.maxTokens ?? maxTokensForFields(fieldCount),
           system: req.system,
           messages: [{ role: 'user', content: req.user }],
-          output_config: { format: zodOutputFormat(req.schema), effort },
+          output_config: { format, effort },
         };
         request = jsonSafe(body);
         const msg = await client.messages.parse(body, { signal });

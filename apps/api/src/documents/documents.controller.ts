@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Res,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ok } from '@lomi/core';
@@ -10,6 +23,7 @@ export class DocumentsController {
   constructor(@Inject(DocumentsService) private readonly documents: DocumentsService) {}
 
   @Post()
+  @UseGuards(ThrottlerGuard)
   @UseInterceptors(FileInterceptor('file'))
   async create(
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -25,6 +39,7 @@ export class DocumentsController {
   }
 
   @Post(':id/versions')
+  @UseGuards(ThrottlerGuard)
   @UseInterceptors(FileInterceptor('file'))
   async uploadVersion(
     @Param('id') id: string,

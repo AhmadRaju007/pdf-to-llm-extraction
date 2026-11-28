@@ -10,7 +10,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "${POSTGRES_PORT:-54329}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U lomi -d lomi"]
       interval: 3s
@@ -22,7 +22,7 @@ services:
     image: redis:8-alpine
     command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no"]
     ports:
-      - "${REDIS_PORT:-63799}:6379"
+      - "127.0.0.1:${REDIS_PORT:-63799}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -54,6 +54,9 @@ services:
       REDIS_URL: redis://redis:6379
       WEB_ORIGIN: http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      THROTTLE_ENABLED: ${THROTTLE_ENABLED:-true}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-120}
+      THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
     ports:
       - "${API_PORT:-3001}:3001"
     depends_on:
@@ -83,6 +86,7 @@ services:
       LLM_FAKE_DELAY_MS: ${LLM_FAKE_DELAY_MS:-}
       LLM_FAKE_MODE: ${LLM_FAKE_MODE:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      MAX_DOCUMENT_CHARS: ${MAX_DOCUMENT_CHARS:-200000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       migrate:

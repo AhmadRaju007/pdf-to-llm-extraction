@@ -272,7 +272,8 @@ generic `internal_error`.
 | `retry_not_allowed` | 409 | `llm_invalid_output` | 500 |
 | `version_superseded` | 409 | `attempts_exhausted` | 500 |
 | `correction_value_invalid` | 422 | `internal_error` | 500 |
-| `database_unavailable` | 503 | | |
+| `database_unavailable` | 503 | `document_too_long` | 500 |
+| `rate_limited` | 429 | | |
 
 Codes from `parse_failed` to `worker_shutdown` are written by the worker and shown on the version. `lease_expired` and
 `attempts_exhausted` are also written by the lease sweep, which runs in the API as well as in the worker; retry closes

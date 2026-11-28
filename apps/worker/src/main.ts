@@ -21,6 +21,7 @@ async function main(): Promise<void> {
     ...(env.prefix ? { prefix: env.prefix } : {}),
     concurrency: env.concurrency,
     reconcileBatchSize: env.reconcileBatchSize,
+    maxDocumentChars: env.maxDocumentChars,
     heartbeatFile: env.heartbeatFile,
     ...(made.ok ? { extractor: made.extractor } : { extractorError: made.error }),
   });

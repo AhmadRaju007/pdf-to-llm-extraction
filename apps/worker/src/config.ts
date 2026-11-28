@@ -30,10 +30,12 @@ export interface WorkerEnv {
   prefix: string | undefined;
   concurrency: number;
   reconcileBatchSize: number;
+  maxDocumentChars: number;
   heartbeatFile: string;
 }
 
 export const DEFAULT_RECONCILE_BATCH_SIZE = 500;
+export const DEFAULT_MAX_DOCUMENT_CHARS = 200_000;
 export const DEFAULT_HEARTBEAT_FILE = '/tmp/lomi-worker-heartbeat';
 
 function readPositiveInt(env: Record<string, string | undefined>, name: string, fallback: number): number {
@@ -52,12 +54,14 @@ export function readWorkerEnv(env: Record<string, string | undefined>): WorkerEn
   if (!redisUrl) throw new Error('REDIS_URL is not set');
   const concurrency = readPositiveInt(env, 'WORKER_CONCURRENCY', 4);
   const reconcileBatchSize = readPositiveInt(env, 'RECONCILE_BATCH_SIZE', DEFAULT_RECONCILE_BATCH_SIZE);
+  const maxDocumentChars = readPositiveInt(env, 'MAX_DOCUMENT_CHARS', DEFAULT_MAX_DOCUMENT_CHARS);
   return {
     databaseUrl,
     redisUrl,
     prefix: env.BULLMQ_PREFIX && env.BULLMQ_PREFIX !== '' ? env.BULLMQ_PREFIX : undefined,
     concurrency,
     reconcileBatchSize,
+    maxDocumentChars,
     heartbeatFile: env.WORKER_HEARTBEAT_FILE || DEFAULT_HEARTBEAT_FILE,
   };
 }

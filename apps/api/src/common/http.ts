@@ -22,8 +22,10 @@ export const HTTP_STATUS = {
   correction_value_invalid: 422,
   database_unavailable: 503,
   internal_error: 500,
+  rate_limited: 429,
   // worker / LLM codes: never produced by API routes
   parse_failed: 500,
+  document_too_long: 500,
   llm_not_configured: 503,
   llm_transient: 503,
   llm_permanent: 500,

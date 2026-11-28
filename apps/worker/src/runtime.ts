@@ -4,7 +4,7 @@ import type { PrismaClient } from '@lomi/db';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { createLogger } from '@lomi/logger';
-import { DEFAULT_TIMINGS } from './config.js';
+import { DEFAULT_MAX_DOCUMENT_CHARS, DEFAULT_TIMINGS } from './config.js';
 import type { Logger, WorkerTimings } from './config.js';
 import type { LlmError, LlmExtractor } from './llm.js';
 import { createProcessor } from './processor.js';
@@ -21,6 +21,7 @@ export interface WorkerRuntimeOptions extends Partial<WorkerTimings> {
   concurrency?: number;
   log?: Logger;
   reconcileBatchSize?: number;
+  maxDocumentChars?: number;
   heartbeatFile?: string;
 }
 
@@ -86,6 +87,7 @@ export function createWorkerRuntime(opts: WorkerRuntimeOptions): WorkerRuntime {
     extractor: opts.extractor,
     extractorError: opts.extractorError,
     timings,
+    maxDocumentChars: opts.maxDocumentChars ?? DEFAULT_MAX_DOCUMENT_CHARS,
     log,
     enqueue,
   });

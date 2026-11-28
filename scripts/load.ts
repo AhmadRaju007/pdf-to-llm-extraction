@@ -1,5 +1,6 @@
 /**
  * Load test (autocannon) against the docker compose stack. Fake LLM provider only.
+ * Start lomiv with THROTTLE_ENABLED=false (the API reads it at boot), then:
  * Run: COMPOSE_PROJECT=lomiv API_URL=http://localhost:3011 pnpm --filter @lomi/scripts load -- --confirm-fake [--uploads 200] [--read-seconds 20]
  * Writes docs/load-results.md. Exit code non-zero when any invariant or assertion fails.
  */

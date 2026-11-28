@@ -1,6 +1,7 @@
 import { ERROR_MESSAGES } from '@lomi/core';
 import type { ErrorCode } from '@lomi/core';
 import { Catch, HttpException, Inject } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { CONFIG, describeBytes } from './config.js';
@@ -57,6 +58,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   private classify(e: unknown): Known | null {
+    if (e instanceof ThrottlerException) return { code: 'rate_limited', message: ERROR_MESSAGES.rate_limited };
     if (e instanceof HttpException) {
       const status = e.getStatus();
       if (status === 404) return { code: 'route_not_found', message: ERROR_MESSAGES.route_not_found };

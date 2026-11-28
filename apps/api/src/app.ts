@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import helmet from 'helmet';
 import { CONFIG } from './common/config.js';
 import type { AppConfig } from './common/config.js';
 import { AppLogger } from './logging/app-logger.js';
@@ -11,6 +12,7 @@ export function configureApp(app: INestApplication): void {
   const config = app.get<AppConfig>(CONFIG);
   // Before init, so it runs ahead of the body parser and every error has an id.
   app.use(requestIdMiddleware);
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   const logs = app.get(AppLogger);
   app.useLogger(new NestPinoLogger(logs));
   app.use(requestLoggingMiddleware(logs.root));

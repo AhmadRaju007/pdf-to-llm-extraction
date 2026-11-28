@@ -10,6 +10,9 @@ export interface AppConfig {
   sweepIntervalMs: number;
   /** `true` allows every origin. */
   webOrigin: string[] | true;
+  throttleEnabled: boolean;
+  throttleLimit: number;
+  throttleTtlMs: number;
 }
 
 function positiveInt(raw: string | undefined, fallback: number): number {
@@ -29,6 +32,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     maxUploadBytes: positiveInt(env.MAX_UPLOAD_BYTES, MAX_UPLOAD_BYTES),
     sweepIntervalMs: positiveInt(env.SWEEP_INTERVAL_MS, SWEEP_INTERVAL_MS),
     webOrigin: origins.length > 0 ? origins : true,
+    throttleEnabled: env.THROTTLE_ENABLED !== 'false',
+    throttleLimit: positiveInt(env.THROTTLE_LIMIT, 120),
+    throttleTtlMs: positiveInt(env.THROTTLE_TTL_MS, 60_000),
   };
 }
 

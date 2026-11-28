@@ -43,6 +43,8 @@ export interface ProcessorDeps {
   extractor: LlmExtractor | undefined;
   extractorError: LlmError | undefined;
   timings: WorkerTimings;
+  /** Parsed text longer than this is refused before the model is called. */
+  maxDocumentChars: number;
   log: Logger;
   /** Adds a wake-up job for a queued version. Never throws. */
   enqueue: (versionId: string, attempt: number, delayMs?: number) => Promise<void>;
@@ -69,7 +71,7 @@ function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T | typ
 }
 
 export function createProcessor(deps: ProcessorDeps) {
-  const { prisma, extractor, extractorError, timings, log, enqueue } = deps;
+  const { prisma, extractor, extractorError, timings, maxDocumentChars, log, enqueue } = deps;
   const running = new Set<Job>();
   const pending = new Set<Promise<unknown>>();
   let closing: AbortReason | null = null;
@@ -206,6 +208,13 @@ export function createProcessor(deps: ProcessorDeps) {
       text = parsed.data.text;
     }
     if (job.reason) return afterAbort(job, null);
+
+    if (text.length > maxDocumentChars) {
+      const message =
+        `The document has ${text.length.toLocaleString('en-US')} characters of text; this server extracts at most ` +
+        `${maxDocumentChars.toLocaleString('en-US')} in one request. Split the PDF and upload the parts.`;
+      return recordFailure(job, 'document_too_long', message, null);
+    }
 
     const { system, user } = buildPrompt({ type: doc.type, text });
     const { schema, schemaName } = buildOutputSchema(doc.type);

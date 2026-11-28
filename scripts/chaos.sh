@@ -2,7 +2,7 @@
 # Chaos scenarios against the docker compose stack. Fake LLM provider only.
 #
 # Prereq: stack started with LLM_PROVIDER=fake and LLM_FAKE_DELAY_MS=8000, e.g.
-#   LLM_PROVIDER=fake LLM_FAKE_DELAY_MS=8000 API_PORT=3011 POSTGRES_PORT=54339 REDIS_PORT=63809 WEB_PORT=5183 docker compose -p lomiv up -d --build
+#   THROTTLE_ENABLED=false LLM_PROVIDER=fake LLM_FAKE_DELAY_MS=8000 API_PORT=3011 POSTGRES_PORT=54339 REDIS_PORT=63809 WEB_PORT=5183 docker compose -p lomiv up -d --build
 # Run:    COMPOSE_PROJECT=lomiv API_URL=http://localhost:3011 bash scripts/chaos.sh
 # Writes docs/chaos-results.md. Exit code non-zero if any invariant or assertion fails.
 set -euo pipefail
