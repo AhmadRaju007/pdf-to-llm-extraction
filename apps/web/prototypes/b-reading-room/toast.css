@@ -1,7 +1,0 @@
-/*
- * Toasts appear top-center, just under the sticky top bar, so they sit near the reader's eye without
- * covering the views. Sonner sets its own top offset inline, hence the !important.
- */
-[data-sonner-toaster][data-y-position='top'] {
-  top: 4.5rem !important;
-}

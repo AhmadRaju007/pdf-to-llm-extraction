@@ -21,5 +21,3 @@ docs/screenshots
 .agents/
 docs/ui/
 
-# throwaway UI prototype builds
-apps/web/prototypes/dist/
