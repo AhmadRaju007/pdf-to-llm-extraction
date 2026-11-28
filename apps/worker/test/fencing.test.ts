@@ -29,7 +29,7 @@ describe('fencing', () => {
     // The lease expires and the sweep queues the version again.
     await h.prisma.$executeRaw`UPDATE document_versions SET lease_expires_at = now() - interval '1 second' WHERE id = ${id}::uuid`;
     const swept = await sweepExpiredLeases(h.prisma);
-    expect(swept).toEqual([{ id, documentId: expect.any(String), attempt: 1, status: 'queued' }]);
+    expect(swept).toEqual([{ id, documentId: expect.any(String), attempt: 1, status: 'queued', fromStatus: 'extracting' }]);
 
     // Worker B claims attempt 2 and is still working.
     const gateB = deferred();
@@ -159,5 +159,37 @@ describe('fencing', () => {
     expect(runs).toHaveLength(1);
     expect(runs[0]).toMatchObject({ errorCode: 'version_superseded' });
     expect(runs[0]?.finishedAt).not.toBeNull();
+  });
+});
+
+describe('interrupted runs keep their prompt', () => {
+  it('a run closed as lease_expired after a crash has the request and a duration', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const hung = createStub({ onCall: (_n, req) => untilAborted(req.signal) });
+    const dead = h.runtime({ extractor: hung, leaseSeconds: 1, heartbeatMs: 300 });
+    const deadDone = dead.processVersion(id);
+    await waitFor(() => hung.calls.length === 1, 'the model call');
+    await dead.crash();
+    expect(await deadDone).toBe('abandoned');
+
+    await waitFor(async () => {
+      const rows = await h.prisma.$queryRaw<{ expired: boolean }[]>`
+        SELECT lease_expires_at < now() AS expired FROM document_versions WHERE id = ${id}::uuid
+      `;
+      return rows[0]?.expired === true;
+    }, 'the lease to expire');
+    await sweepExpiredLeases(h.prisma);
+
+    const [run] = await runsOf(h.prisma, id);
+    expect(run).toMatchObject({ attempt: 1, errorCode: 'lease_expired', provider: 'fake', model: 'stub-model' });
+    expect(run?.finishedAt).not.toBeNull();
+    expect(run?.durationMs).not.toBeNull();
+    expect(run?.rawResponse).toBeNull();
+    const request = run?.request as { provider: string; model: string; promptVersion: string; schemaName: string; system: string; user: string };
+    expect(request).toMatchObject({ provider: 'fake', model: 'stub-model' });
+    expect(request.user).toContain('Invoice Number: INV-2025-0847');
+    expect(typeof request.system).toBe('string');
+    expect(typeof request.schemaName).toBe('string');
+    expect(typeof request.promptVersion).toBe('string');
   });
 });

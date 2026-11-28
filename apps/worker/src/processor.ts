@@ -7,7 +7,7 @@ import { commitExtraction } from './commit.js';
 import { CodedError } from './config.js';
 import { serializeError } from '@lomi/logger';
 import type { Logger, WorkerTimings } from './config.js';
-import { closeSupersededRun, failVersion, releaseVersion, writeParseResult } from './fail.js';
+import { closeSupersededRun, failVersion, releaseVersion, writeParseResult, writeRunRequest } from './fail.js';
 import type { AttemptRef, CallRecord } from './fail.js';
 import { startHeartbeat } from './heartbeat.js';
 import { PROMPT_VERSION, buildOutputSchema, buildPrompt } from './llm.js';
@@ -208,6 +208,17 @@ export function createProcessor(deps: ProcessorDeps) {
 
     const { system, user } = buildPrompt({ type: doc.type, text });
     const { schema, schemaName } = buildOutputSchema(doc.type);
+    // Keep the prompt on the run row before the call, so an interrupted attempt still has it.
+    // Written to the database only: never logged.
+    const stored = await writeRunRequest(prisma, job.ref, {
+      provider: extractor.provider,
+      model: extractor.model,
+      promptVersion: PROMPT_VERSION,
+      schemaName,
+      system,
+      user,
+    });
+    if (!stored) return abandoned(job, 'request write fenced out');
     const startedAt = performance.now();
     const logCall = (outcome: string, call: ExtractionResult['call'] | null): void => {
       const usage = call?.usage ?? null;
@@ -283,13 +294,9 @@ export function createProcessor(deps: ProcessorDeps) {
   /** The job was aborted: decide what, if anything, to write. */
   async function afterAbort(job: Job, call: CallRecord | null): Promise<Outcome> {
     switch (job.reason) {
-      case 'shutdown': {
-        const ok = await releaseVersion(prisma, job.ref, 'worker_shutdown', ERROR_MESSAGES.worker_shutdown, call);
-        if (!ok) return abandoned(job, 'release fenced out');
-        await enqueue(job.ref.versionId, job.ref.attempt);
-        job.log.info({ fromStatus: 'extracting', toStatus: 'queued', code: 'worker_shutdown' }, 'status changed');
-        return 'released';
-      }
+      case 'shutdown':
+        // Same budget rule as a transient error, but no retry delay: the next worker may take it at once.
+        return recordTransient(job, 'worker_shutdown', ERROR_MESSAGES.worker_shutdown, call, undefined, true);
       case 'deadline':
         return recordTransient(job, 'job_deadline_exceeded', ERROR_MESSAGES.job_deadline_exceeded, call);
       default:
@@ -344,18 +351,29 @@ export function createProcessor(deps: ProcessorDeps) {
     return 'failed';
   }
 
-  /** Transient error: queue again while attempts remain, otherwise fail with attempts_exhausted. */
+  /**
+ * Transient error (or worker shutdown): queue again while attempts remain, otherwise fail with
+ * attempts_exhausted. A shutdown is released without a retry delay and without an error log.
+ */
   async function recordTransient(
     job: Job,
     code: ErrorCode,
     message: string,
     call: CallRecord | null,
     cause?: unknown,
+    shutdown = false,
   ): Promise<Outcome> {
     const error = cause instanceof Error ? cause : cause === undefined ? undefined : new Error(String(cause));
     if (job.ref.attempt >= job.attemptLimit) {
       const exhausted = `Extraction failed after ${job.ref.attempt} attempts. Last error (${code}): ${message}`;
       return recordFailure(job, 'attempts_exhausted', exhausted, call, { code, message }, error);
+    }
+    if (shutdown) {
+      const ok = await releaseVersion(prisma, job.ref, code, message, call);
+      if (!ok) return abandoned(job, 'release fenced out');
+      await enqueue(job.ref.versionId, job.ref.attempt);
+      job.log.info({ fromStatus: 'extracting', toStatus: 'queued', code }, 'status changed');
+      return 'released';
     }
     const retryDelayMs = timings.retryDelayMs(job.ref.attempt);
     logCodedError(job, code === 'internal_error' ? 'error' : 'warn', code, message, error, { retryDelayMs });

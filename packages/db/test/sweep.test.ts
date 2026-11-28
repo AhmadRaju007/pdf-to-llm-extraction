@@ -70,6 +70,8 @@ it("requeues an expired lease under the limit, fails one at the limit, leaves li
   const run = (id: string) => runs.find((r) => r.versionId === id);
   expect(run(expired)).toMatchObject({ errorCode: "lease_expired" });
   expect(run(expired)?.finishedAt).not.toBeNull();
+  expect(run(expired)?.durationMs).not.toBeNull();
+  expect(run(exhausted)?.durationMs).not.toBeNull();
   expect(run(exhausted)).toMatchObject({ errorCode: "lease_expired" });
   expect(run(live)?.finishedAt).toBeNull();
 
@@ -80,7 +82,22 @@ it("requeues an expired lease under the limit, fails one at the limit, leaves li
 it("a retried version gets a fresh budget through attempt_limit", async () => {
   const id = await version(1, { status: "extracting", attempt: 3, attemptLimit: 6, leaseSeconds: -1 });
   const swept = await sweepExpiredLeases(prisma);
-  expect(swept).toEqual([{ id, documentId: "doc-1", attempt: 3, status: "queued" }]);
+  expect(swept).toEqual([{ id, documentId: "doc-1", attempt: 3, status: "queued", fromStatus: "extracting" }]);
+});
+
+it("a queued version with no attempts left becomes failed/attempts_exhausted, attempt unchanged; one with budget is untouched", async () => {
+  const stuck = await version(1, { status: "queued", attempt: 3, attemptLimit: 3 });
+  const fine = await version(2, { status: "queued", attempt: 1, attemptLimit: 3 });
+
+  const swept = await sweepExpiredLeases(prisma);
+  expect(swept).toEqual([{ id: stuck, documentId: "doc-1", attempt: 3, status: "failed", fromStatus: "queued" }]);
+
+  const rows = await prisma.documentVersion.findMany();
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  expect(byId.get(stuck)).toMatchObject({ status: "failed", attempt: 3, attemptLimit: 3, errorCode: "attempts_exhausted", leaseExpiresAt: null });
+  expect(byId.get(stuck)?.errorMessage).toContain("Retry");
+  expect(byId.get(fine)).toMatchObject({ status: "queued", attempt: 1, attemptLimit: 3 });
+  expect(await sweepExpiredLeases(prisma)).toEqual([]);
 });
 
 it("two concurrent sweeps never double-process a row", async () => {

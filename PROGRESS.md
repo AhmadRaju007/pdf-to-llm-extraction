@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 55 / 55 slices done (100%)
-- **Step in progress:** none, all 8 steps done
-- **Last update:** 2026-11-28 16:52 UTC
+- **Overall:** 59 / 79 slices done (74%)
+- **Step in progress:** 9, fixes from the final review
+- **Last update:** 2026-11-28 16:58 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -102,3 +102,32 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 8.4 worker + extraction + seed: job child logger (documentId, versionId, attempt, runId); status changes, sweep, enqueue failure, rejected evidence, LLM call with tokens, coded errors with stack | implementer | done | `turbo run test --filter=@lomi/worker` 20 tests incl. `logging.test.ts` (ids on every job line, invented quote not in output, transient error with stack); adapter tests assert token usage for all four providers |
 | 8.5 /code-review and /security-review of the diff | opus | done | code review: 3 important (supersede race, cause dropped without request context, raw `err` objects) + 3 nits, all fixed. Security review: no finding at confidence >= 8; the Redis AUTH `command.args` candidate (7) closed by an allow-list `err` serializer in `@lomi/logger` (2 new tests). `turbo run lint typecheck test build` 32/32, 466 tests |
 | 8.6 /run: kill the worker mid-extraction, one versionId's lines from upload to extracted | opus | done | real provider: SIGKILL while `extracting`, API sweep requeued at 32 s, extracted on attempt 2 after `docker compose start worker`; 9 lines in `docs/verification/logging-demo/version-lines.jsonl`; full api+worker+migrate logs contain no key, PDF bytes, document text or headers, 0 non-JSON lines |
+
+## Step 9: fixes from the final review (docs/issue-report.md)
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 9.1 worker: shutdown on the last attempt fails with attempts_exhausted, last error worker_shutdown (issue 1) | implementer | done | `shutdown.test.ts`: attempt_limit 1, `rt.stop()` mid-call -> failed / attempts_exhausted, attempt 1, run closed worker_shutdown, request kept (red: `expected 'queued' to be 'failed'`); attempt-1 release test unchanged |
+| 9.2 db sweep backstop: queued with attempt >= attempt_limit -> failed / attempts_exhausted, attempt untouched; every `status = 'queued'` write checked | implementer | done | `db/test/sweep.test.ts` (3/3 queued -> failed, 1/3 untouched) and `api/test/sweep.test.ts` (stuck row failed, not enqueued). Writes of queued: create, upload, retry, requeueNotConfigured (fresh budget), sweep (guarded), releaseVersion (now only below the limit) |
+| 9.3 api: upload closes open runs of the versions it supersedes, version_superseded (issue 10) | implementer | done | `api/test/behaviour.test.ts`: v1 extracting with an open run and no worker, upload v2 -> run finished, duration_ms, version_superseded; no open run on a non-extracting version |
+| 9.4 worker: prompt stored on the run row before the call (fenced, COALESCE on close); sweep and retry set duration_ms (issue 7) | implementer | done | `fencing.test.ts`: crash + lease expiry + sweep -> run lease_expired with request.user containing the invoice text and duration_ms; shutdown tests keep the request; `api/test/sweep.test.ts` retry close sets duration_ms. `turbo run lint typecheck test` worker/db/api: 22 / 13 / 67 tests |
+| 9.5 core: string and date values checked against their quote (issue 4) | implementer | todo |  |
+| 9.6 extraction: random prompt boundary per request, extract-v2 (issue 11) | implementer | todo |  |
+| 9.7 typed parse warnings {code, message} from the API, rendered (issue 2) | implementer | todo |  |
+| 9.8 CORS for 127.0.0.1, not-configured message says `docker compose up -d worker` (issue 9) | implementer | todo |  |
+| 9.9 web: list at 390 px shows status, version, review progress | implementer | todo |  |
+| 9.10 web: corrected value prominent, original secondary | implementer | todo |  |
+| 9.11 web: gap heading says why (not found, evidence rejected, ...) | implementer | todo |  |
+| 9.12 web: pending and carried-over pills differ; review dialog shows the quote | implementer | todo |  |
+| 9.13 api: empty file and password-protected PDF each get their own message | implementer | todo |  |
+| 9.14 web: page errors show the server's message | implementer | todo |  |
+| 9.15 api: non-ASCII upload filenames | implementer | todo |  |
+| 9.16 screenshots at 1280 and 390 in docs/screenshots | opus | todo |  |
+| 9.17 README claims table, each row resolved | opus | todo |  |
+| 9.18 README section 11 and How verified rows; worker llm_permanent test, retry delay unit test | implementer | todo |  |
+| 9.19 README restart/kill, rewording, carried_from_review_id, load/chaos commands, known limits | implementer | todo |  |
+| 9.20 PROGRESS.md stale claims | opus | todo |  |
+| 9.21 lomiv: three worker restarts, stuck row heals and retries, chaos.sh and load pass | opus | todo |  |
+| 9.22 uncached turbo lint typecheck test build; /code-review; /security-review of the prompt change | opus | todo |  |
+| 9.23 real provider, fresh stack: 16 values match; lomiv reset | opus | todo |  |
+| 9.24 pushed, CI green on the final commit | opus | todo |  |

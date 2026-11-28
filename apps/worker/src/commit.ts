@@ -83,7 +83,7 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
     SET finished_at = now(),
         duration_ms = (EXTRACT(EPOCH FROM (now() - started_at)) * 1000)::int,
         error_code = NULL, error_message = NULL,
-        request = ${json(input.call.request)}::jsonb, raw_response = ${json(input.call.rawResponse)}::jsonb
+        request = COALESCE(${json(input.call.request)}::jsonb, request), raw_response = ${json(input.call.rawResponse)}::jsonb
     WHERE version_id = ${versionId}::uuid AND attempt = ${attempt}
   `;
 

@@ -366,6 +366,33 @@ describe('reviews and progress', () => {
   });
 });
 
+describe('superseding an extracting version whose worker is dead', () => {
+  it('closes its open run row with version_superseded in the same transaction', async () => {
+    const { documentId, versionId: v1 } = await uploadDocument(t);
+    await setExtracting(prisma, v1, 1, false); // lease still live: the sweep would not touch it
+    await prisma.extractionRun.create({
+      data: { versionId: v1, attempt: 1, provider: 'fake', model: 'm', promptVersion: 'p1', startedAt: new Date(Date.now() - 2000) },
+    });
+
+    const res = await uploadVersion(t, documentId, pdf('v2 of a dead worker'));
+    expect(res.status).toBe(202);
+
+    expect((await prisma.documentVersion.findUniqueOrThrow({ where: { id: v1 } })).status).toBe('superseded');
+    const run = await prisma.extractionRun.findFirstOrThrow({ where: { versionId: v1, attempt: 1 } });
+    expect(run.finishedAt).not.toBeNull();
+    expect(run.durationMs).toBeGreaterThanOrEqual(1000);
+    expect(run).toMatchObject({
+      errorCode: 'version_superseded',
+      errorMessage: 'A newer version was uploaded while this attempt was running.',
+    });
+    // invariant no_open_run_on_non_extracting
+    const open = await prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM extraction_runs r JOIN document_versions v ON v.id = r.version_id
+      WHERE r.finished_at IS NULL AND v.status <> 'extracting' AND v.document_id = ${documentId}`;
+    expect(open[0]?.n).toBe(0);
+  });
+});
+
 describe('retry', () => {
   it('requeues a failed version with a fresh attempt budget and enqueues it', async () => {
     const { documentId, versionId } = await uploadDocument(t);
@@ -399,6 +426,7 @@ describe('retry', () => {
     const run = await prisma.extractionRun.findFirstOrThrow({ where: { versionId, attempt: 1 } });
     expect(run.finishedAt).not.toBeNull();
     expect(run.errorCode).toBe('lease_expired');
+    expect(run.durationMs).not.toBeNull();
     const v = await prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId } });
     expect(v).toMatchObject({ status: 'queued', attemptLimit: 4, leaseExpiresAt: null });
   });

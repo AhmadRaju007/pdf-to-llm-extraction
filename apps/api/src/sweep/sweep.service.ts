@@ -55,7 +55,7 @@ export class SweepService implements OnApplicationBootstrap, OnModuleDestroy {
             documentId: s.documentId,
             versionId: s.id,
             attempt: s.attempt,
-            fromStatus: 'extracting',
+            fromStatus: s.fromStatus,
             toStatus: s.status,
             code: s.status === 'queued' ? 'lease_expired' : 'attempts_exhausted',
           },

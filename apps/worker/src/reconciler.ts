@@ -26,7 +26,7 @@ export function createReconciler(deps: ReconcilerDeps) {
           documentId: s.documentId,
           versionId: s.id,
           attempt: s.attempt,
-          fromStatus: 'extracting',
+          fromStatus: s.fromStatus,
           toStatus: s.status,
           code: s.status === 'failed' ? 'attempts_exhausted' : 'lease_expired',
         },

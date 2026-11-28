@@ -50,6 +50,26 @@ describe('API-side lease sweep', () => {
     const run = await prisma.extractionRun.findFirstOrThrow({ where: { versionId, attempt: 1 } });
     expect(run.errorCode).toBe('lease_expired');
     expect(run.finishedAt).not.toBeNull();
+    expect(run.durationMs).not.toBeNull();
+  });
+
+  it('fails a queued version that has no attempts left and does not enqueue it', async () => {
+    const { versionId } = await uploadDocument(t);
+    await prisma.documentVersion.update({ where: { id: versionId }, data: { attempt: 3, attemptLimit: 3 } });
+    await prisma.extractionRun.createMany({
+      data: [1, 2, 3].map((attempt) => ({
+        versionId, attempt, provider: 'fake', model: 'm', promptVersion: 'p1', startedAt: new Date(), finishedAt: new Date(),
+      })),
+    });
+    await q.queue.obliterate({ force: true });
+
+    const v = await until(
+      () => prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId } }),
+      (r) => r.status !== 'queued',
+    );
+    expect(v).toMatchObject({ status: 'failed', attempt: 3, errorCode: 'attempts_exhausted' });
+    await sleep(300);
+    expect(await q.queue.getJob(`extract-${versionId}-3`)).toBeUndefined();
   });
 
   it('fails an expired extracting version that has used its attempts', async () => {

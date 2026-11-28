@@ -14,6 +14,35 @@ export interface AttemptRef {
 const json = (value: unknown): string | null =>
   value === undefined || value === null ? null : JSON.stringify(value);
 
+/** The provider-neutral prompt record written to the run row before the model is called. */
+export interface RequestRecord {
+  provider: string;
+  model: string;
+  promptVersion: string;
+  schemaName: string;
+  system: string;
+  user: string;
+}
+
+/**
+ * Stores the prompt on this attempt's open run row before the call, so an interrupted
+ * attempt (lease lost, crash, supersede) still keeps it. Fenced like the other worker
+ * writes. When the call returns, its exact request replaces this one (COALESCE keeps
+ * this one when there is no call). Returns false when the fence rejected it.
+ */
+export async function writeRunRequest(prisma: PrismaClient, ref: AttemptRef, record: RequestRecord): Promise<boolean> {
+  // Request write: store the prompt on my open run row, only if the version is still mine.
+  const updated = await prisma.$executeRaw`
+    UPDATE extraction_runs r
+    SET request = ${JSON.stringify(record)}::jsonb
+    FROM document_versions v
+    WHERE r.version_id = v.id AND v.id = ${ref.versionId}::uuid
+      AND v.status = 'extracting' AND v.attempt = ${ref.attempt}
+      AND r.attempt = ${ref.attempt} AND r.finished_at IS NULL
+  `;
+  return updated === 1;
+}
+
 /**
  * Fails the version for good. Fenced: nothing is written unless this attempt still
  * owns the row. Closes this attempt's run row in the same statement.
@@ -42,7 +71,7 @@ export async function failVersion(
       SET finished_at = now(),
           duration_ms = (EXTRACT(EPOCH FROM (now() - started_at)) * 1000)::int,
           error_code = ${run.code}, error_message = ${run.message},
-          request = ${json(call?.request)}::jsonb, raw_response = ${json(call?.rawResponse)}::jsonb
+          request = COALESCE(${json(call?.request)}::jsonb, request), raw_response = ${json(call?.rawResponse)}::jsonb
       FROM v
       WHERE extraction_runs.version_id = v.id AND extraction_runs.attempt = ${ref.attempt}
       RETURNING extraction_runs.id
@@ -77,7 +106,7 @@ export async function releaseVersion(
       SET finished_at = now(),
           duration_ms = (EXTRACT(EPOCH FROM (now() - started_at)) * 1000)::int,
           error_code = ${code}, error_message = ${message},
-          request = ${json(call?.request)}::jsonb, raw_response = ${json(call?.rawResponse)}::jsonb
+          request = COALESCE(${json(call?.request)}::jsonb, request), raw_response = ${json(call?.rawResponse)}::jsonb
       FROM v
       WHERE extraction_runs.version_id = v.id AND extraction_runs.attempt = ${ref.attempt}
       RETURNING extraction_runs.id

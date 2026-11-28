@@ -119,6 +119,18 @@ export class DocumentsService {
           FROM open
           WHERE v.id = open.id AND v.status IN ('queued', 'extracting')
           RETURNING v.id, v.version, open.status::text AS status`;
+        // A version superseded while extracting may have no live worker to close its run row.
+        // Only rows this statement moved, only runs still open; a live worker's own close is then a no-op.
+        if (open.length > 0) {
+          const ids = open.map((o) => o.id);
+          await tx.$executeRaw`
+            UPDATE extraction_runs
+            SET finished_at = now(),
+                duration_ms = (EXTRACT(EPOCH FROM (now() - started_at)) * 1000)::int,
+                error_code = 'version_superseded',
+                error_message = 'A newer version was uploaded while this attempt was running.'
+            WHERE version_id = ANY(${ids}::uuid[]) AND finished_at IS NULL`;
+        }
         const v = await tx.documentVersion.create({
           data: versionData(documentId, next, pdf),
           select: { id: true },
@@ -332,7 +344,9 @@ export class DocumentsService {
         if (row.status === 'extracting') {
           await tx.$executeRaw`
             UPDATE extraction_runs
-            SET finished_at = now(), error_code = 'lease_expired',
+            SET finished_at = now(),
+                duration_ms = (EXTRACT(EPOCH FROM (now() - started_at)) * 1000)::int,
+                error_code = 'lease_expired',
                 error_message = 'The worker lease expired before this attempt finished.'
             WHERE version_id = ${row.id}::uuid AND attempt = ${row.attempt} AND finished_at IS NULL`;
         }
