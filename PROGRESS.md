@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 84 / 97 slices done (87%)
+- **Overall:** 85 / 98 slices done (87%)
 - **Step in progress:** UI 3 (three option artifacts)
 - **Last update:** 2026-11-28 19:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
@@ -145,7 +145,8 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 1.3 audit of the current UI, before screenshots | opus | done | `docs/ui/before/report.json`: no page-level horizontal scroll at any width, but at 768 and up one long title (`whitespace-nowrap`) pushes Type, Status, Version, Review and Warnings off the right edge of the table; 660 tap targets under 44 px at 768 and below (Review buttons 28 px, inputs and selects 32 px, dialog close 28 px); dark mode unreachable (no provider); on phone the document text sits under all values, so selecting a value highlights a quote off screen; input borders about 1.3:1 against the page |
 | UI 2.1 tokens, fonts, theme structure, light / dark / system | implementer | done | `turbo run typecheck lint test build --filter=@lomi/web`: 74 tests (64 unchanged + `tokens.test.ts` every token in light and dark, WCAG AA per pair incl. every status pair, theme ids in sync with `index.html`; `ThemeProvider.test.tsx` 5; `ThemeMenu.test.tsx`); fonts self-hosted (26 woff2 in dist, no Google host); screenshots: dark applied by the app itself (`mode_forced` 0 of 16); values changed for contrast: input and ring 0.922 -> 0.6 (1.26:1 -> 3.95:1), muted text 0.556 -> 0.5 |
 | UI 2.2 status badge variants, components on tokens | implementer | done | 87 tests: `StatusBadge.test.tsx` 5 statuses + unknown, `ValueItem.test.tsx` variant per state and gap badge (pending assertion now `pending`, was `warning`: the variant was renamed), `no-raw-colours.test.ts` (hex, colour functions, palette and arbitrary colour or size classes; 4 stock shadcn allowlist entries with reasons); amber classes gone from `ui/badge.tsx`; values, amounts, dates and quotes in Geist Mono with tabular-nums; opus kept a previous-value gap heading out of mono |
-| UI 3.1 prototype harness and option A artifact | implementer | todo | |
+| UI 3.0 prototype harness (throwaway, `apps/web/prototypes`) | implementer | done | `build.sh baseline`: single-file `app.html` 1.6 MB (fonts as data URIs, nothing external) + outer page 29 KB; `check.py baseline`: 1280 and 400, light and dark, every scene, 0 console errors, no horizontal scroll at 400; mock API answers from the recorded fixtures and keeps review, retry and upload state in memory; prototypes typecheck |
+| UI 3.1 option A artifact | implementer | todo | |
 | UI 3.2 option B artifact | implementer | todo | |
 | UI 3.3 option C artifact | implementer | todo | |
 | UI 4.1 picked theme, layout and navigation | implementer | todo | |

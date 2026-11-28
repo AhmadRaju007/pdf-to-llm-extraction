@@ -1,0 +1,318 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --page-bg: #f6f6f4;
+    --page-surface: #ffffff;
+    --page-fg: #1c1c1a;
+    --page-muted: #5c5c57;
+    --page-border: #d9d9d3;
+    --page-accent: #1f4fd8;
+    --page-accent-fg: #ffffff;
+    --page-focus: #1f4fd8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page-bg: #151514;
+      --page-surface: #1f1f1d;
+      --page-fg: #f1f1ee;
+      --page-muted: #a9a9a2;
+      --page-border: #3a3a36;
+      --page-accent: #8fb0ff;
+      --page-accent-fg: #101010;
+      --page-focus: #8fb0ff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page-bg: #151514;
+    --page-surface: #1f1f1d;
+    --page-fg: #f1f1ee;
+    --page-muted: #a9a9a2;
+    --page-border: #3a3a36;
+    --page-accent: #8fb0ff;
+    --page-accent-fg: #101010;
+    --page-focus: #8fb0ff;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .outer {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding-top: 24px;
+    padding-bottom: 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  h1, h2 { font-family: Figtree, ui-sans-serif, system-ui, sans-serif; line-height: 1.2; margin: 0; }
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.0625rem; }
+  .one-line { margin: 4px 0 0; color: var(--page-muted); }
+
+  .note {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+    margin-top: 20px;
+    padding: 16px;
+    background: var(--page-surface);
+    border: 1px solid var(--page-border);
+    border-radius: 12px;
+  }
+  .note p, .note ul { margin: 4px 0 0; }
+  .note ul { padding-left: 20px; }
+
+  .tokens { margin-top: 16px; }
+  .tokens > summary, .token-group > summary {
+    cursor: pointer;
+    font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    padding: 8px 0;
+  }
+  .token-groups { display: grid; gap: 8px; }
+  @media (min-width: 900px) {
+    .token-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; align-items: start; }
+  }
+  .token-group { background: var(--page-surface); border: 1px solid var(--page-border); border-radius: 12px; padding: 4px 12px 8px; }
+  .token-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+  .token-table th { text-align: left; color: var(--page-muted); font-weight: 500; padding: 4px 8px 4px 0; }
+  .token-table td { padding: 4px 8px 4px 0; border-top: 1px solid var(--page-border); vertical-align: middle; }
+  .token-name { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .token-value { display: flex; align-items: center; gap: 6px; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--page-muted); }
+  .swatch { flex: none; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--page-border); }
+  .token-value span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+  .toolbar { display: grid; gap: 12px; margin-top: 24px; }
+  .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .toolbar-label { color: var(--page-muted); font-size: 0.8125rem; min-width: 64px; }
+  .toolbar button {
+    appearance: none;
+    min-height: 40px;
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--page-fg);
+    background: var(--page-surface);
+    border: 1px solid var(--page-border);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .toolbar button:hover { border-color: var(--page-muted); }
+  .toolbar button[aria-pressed="true"] {
+    background: var(--page-accent);
+    border-color: var(--page-accent);
+    color: var(--page-accent-fg);
+  }
+  button:focus-visible, summary:focus-visible, iframe:focus-visible {
+    outline: 3px solid var(--page-focus);
+    outline-offset: 2px;
+  }
+
+  .stage-info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 20px 0 8px; color: var(--page-muted); font-size: 0.8125rem; }
+  .stage-info code { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .stage { display: flex; justify-content: center; }
+  .frame-box { position: relative; overflow: hidden; border: 1px solid var(--page-border); border-radius: 12px; background: var(--page-surface); max-width: 100%; }
+  .frame-box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: transparent; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+
+<div class="outer">
+  <header>
+    <h1>{{NAME}}</h1>
+    <p class="one-line">{{ONE_LINE}}</p>
+  </header>
+
+  <section class="note" aria-label="About this option">
+    {{NOTE}}
+  </section>
+
+  <details class="tokens">
+    <summary>Colour tokens</summary>
+    <div class="token-groups">
+      {{TOKENS}}
+    </div>
+  </details>
+
+  <div class="toolbar">
+    <div class="toolbar-row" role="group" aria-label="Screen size">
+      <span class="toolbar-label">Screen</span>
+      <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
+      <button type="button" data-device="tablet" aria-pressed="false">Tablet</button>
+      <button type="button" data-device="phone" aria-pressed="false">Phone</button>
+    </div>
+    <div class="toolbar-row" role="group" aria-label="Colour mode">
+      <span class="toolbar-label">Mode</span>
+      <button type="button" data-mode="light" aria-pressed="false">Light</button>
+      <button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+    </div>
+    <div class="toolbar-row" role="group" aria-label="Scenes">
+      <span class="toolbar-label">Scene</span>
+      <button type="button" data-scene="documents" aria-pressed="false">Documents</button>
+      <button type="button" data-scene="invoice" aria-pressed="true">Invoice v2</button>
+      <button type="button" data-scene="older-version" aria-pressed="false">Older version</button>
+      <button type="button" data-scene="lease" aria-pressed="false">Lease corrected</button>
+      <button type="button" data-scene="report-gap" aria-pressed="false">Market report gap</button>
+      <button type="button" data-scene="rejected-quote" aria-pressed="false">Rejected quote</button>
+      <button type="button" data-scene="warning" aria-pressed="false">Parse warning</button>
+      <button type="button" data-scene="failed" aria-pressed="false">Failed</button>
+      <button type="button" data-scene="extracting" aria-pressed="false">Extracting</button>
+      <button type="button" data-scene="review-dialog" aria-pressed="false">Review dialog</button>
+      <button type="button" data-scene="approve-toast" aria-pressed="false">Approve with toast</button>
+    </div>
+  </div>
+
+  <div class="stage-info">
+    <span>Frame path: <code id="frame-path">/documents/doc-invoice-001</code></span>
+    <span id="scale-label" aria-live="polite">shown at 100%</span>
+  </div>
+  <div class="stage" id="stage">
+    <div class="frame-box" id="frame-box">
+      <iframe id="frame" title="{{NAME}} prototype" data-src="app.html"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var DEVICES = {
+      desktop: { width: 1280, height: 800 },
+      tablet: { width: 768, height: 1024 },
+      phone: { width: 390, height: 844 }
+    };
+    var INVOICE = '/documents/doc-invoice-001';
+    var SCENES = {
+      'documents': { path: '/' },
+      'invoice': { path: INVOICE },
+      'older-version': { path: INVOICE + '?version=1' },
+      'lease': { path: '/documents/doc-lease-001' },
+      'report-gap': { path: '/documents/doc-report-001' },
+      'rejected-quote': { path: '/documents/doc-f1483925-bc9f-4025-817e-b3c973160626' },
+      'warning': { path: '/documents/doc-5af823c9-6445-4fd1-b035-954dc150408a' },
+      'failed': { path: '/documents/doc-04d43e59-ac2a-46f5-ad03-a64f187aab11' },
+      'extracting': { path: '/documents/doc-a24ef9c6-121e-4886-9e87-f458399da61e' },
+      'review-dialog': { path: INVOICE, scene: 'review-dialog' },
+      'approve-toast': { path: INVOICE, scene: 'approve-toast', reset: true }
+    };
+
+    var frame = document.getElementById('frame');
+    var frameBox = document.getElementById('frame-box');
+    var stage = document.getElementById('stage');
+    var pathLabel = document.getElementById('frame-path');
+    var scaleLabel = document.getElementById('scale-label');
+
+    var device = 'desktop';
+    var sceneName = 'invoice';
+    var frameReady = false;
+    var pendingScene = null;
+
+    function resolveViewerMode() {
+      var themeAttribute = document.documentElement.getAttribute('data-theme');
+      if (themeAttribute === 'dark' || themeAttribute === 'light') return themeAttribute;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    var mode = resolveViewerMode();
+
+    function postToFrame(message) {
+      if (!frame.contentWindow) return;
+      frame.contentWindow.postMessage(message, window.location.origin);
+    }
+
+    function setPressed(selector, attribute, value) {
+      var buttons = document.querySelectorAll(selector);
+      for (var index = 0; index < buttons.length; index++) {
+        var button = buttons[index];
+        button.setAttribute('aria-pressed', String(button.getAttribute(attribute) === value));
+      }
+    }
+
+    function fitFrame() {
+      var size = DEVICES[device];
+      var available = stage.clientWidth;
+      var scale = Math.min(1, available / size.width);
+      frame.style.width = size.width + 'px';
+      frame.style.height = size.height + 'px';
+      frame.style.transform = 'scale(' + scale + ')';
+      frameBox.style.width = Math.floor(size.width * scale) + 'px';
+      frameBox.style.height = Math.floor(size.height * scale) + 'px';
+      scaleLabel.textContent = 'shown at ' + Math.round(scale * 100) + '%';
+    }
+
+    function applyScene(name) {
+      var scene = SCENES[name];
+      if (!frameReady) {
+        pendingScene = name;
+        return;
+      }
+      if (scene.reset) postToFrame({ type: 'reset' });
+      postToFrame({ type: 'navigate', path: scene.path });
+      if (scene.scene) postToFrame({ type: 'scene', name: scene.scene });
+    }
+
+    function chooseDevice(name) {
+      device = name;
+      setPressed('[data-device]', 'data-device', name);
+      fitFrame();
+    }
+
+    function chooseMode(name) {
+      mode = name;
+      setPressed('[data-mode]', 'data-mode', name);
+      postToFrame({ type: 'mode', mode: name });
+    }
+
+    function chooseScene(name) {
+      sceneName = name;
+      setPressed('[data-scene]', 'data-scene', name);
+      applyScene(name);
+    }
+
+    document.querySelector('.toolbar').addEventListener('click', function (event) {
+      var button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-device')) chooseDevice(button.getAttribute('data-device'));
+      if (button.hasAttribute('data-mode')) chooseMode(button.getAttribute('data-mode'));
+      if (button.hasAttribute('data-scene')) chooseScene(button.getAttribute('data-scene'));
+    });
+
+    window.addEventListener('message', function (event) {
+      if (event.source !== frame.contentWindow || event.origin !== window.location.origin) return;
+      var data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'ready') {
+        frameReady = true;
+        if (pendingScene) {
+          var name = pendingScene;
+          pendingScene = null;
+          applyScene(name);
+        }
+      }
+      if (data.type === 'location' && typeof data.path === 'string') pathLabel.textContent = data.path;
+    });
+
+    window.addEventListener('resize', fitFrame);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(fitFrame).observe(stage);
+
+    setPressed('[data-mode]', 'data-mode', mode);
+    fitFrame();
+    var initialQuery = '?mode=' + mode + '&path=' + encodeURIComponent(SCENES[sceneName].path);
+    frame.src = frame.getAttribute('data-src') + initialQuery;
+  })();
+</script>
