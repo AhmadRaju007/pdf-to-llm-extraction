@@ -345,9 +345,10 @@ export function createProcessor(deps: ProcessorDeps) {
     runError?: { code: string; message: string },
     cause?: Error,
   ): Promise<Outcome> {
-    logCodedError(job, 'error', code, message, cause, runError ? { causeCode: runError.code } : {});
     const ok = await failVersion(prisma, job.ref, code, message, call, runError);
     if (!ok) return abandoned(job, 'fail fenced out');
+    // Logged only once the write took: a fenced-out failure never happened.
+    logCodedError(job, 'error', code, message, cause, runError ? { causeCode: runError.code } : {});
     job.log.info({ fromStatus: 'extracting', toStatus: 'failed', code }, 'status changed');
     return 'failed';
   }
@@ -367,7 +368,8 @@ export function createProcessor(deps: ProcessorDeps) {
     const error = cause instanceof Error ? cause : cause === undefined ? undefined : new Error(String(cause));
     if (job.ref.attempt >= job.attemptLimit) {
       // Only the last error's first sentence: its follow-up ("queued again automatically") is no longer true.
-      const firstSentence = /^.*?[.!?](?=\s|$)/s.exec(message.trim())?.[0] ?? message.trim();
+      const sentence = /^.*?[.!?](?=\s|$)/s.exec(message.trim())?.[0] ?? message.trim();
+      const firstSentence = /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
       const n = job.ref.attempt;
       const exhausted = `Extraction failed after ${n} ${n === 1 ? 'attempt' : 'attempts'}. Last error (${code}): ${firstSentence} Use Retry to try again.`;
       return recordFailure(job, 'attempts_exhausted', exhausted, call, { code, message }, error);
@@ -380,9 +382,9 @@ export function createProcessor(deps: ProcessorDeps) {
       return 'released';
     }
     const retryDelayMs = timings.retryDelayMs(job.ref.attempt);
-    logCodedError(job, code === 'internal_error' ? 'error' : 'warn', code, message, error, { retryDelayMs });
     const ok = await releaseVersion(prisma, job.ref, code, message, call);
     if (!ok) return abandoned(job, 'release fenced out');
+    logCodedError(job, code === 'internal_error' ? 'error' : 'warn', code, message, error, { retryDelayMs });
     await enqueue(job.ref.versionId, job.ref.attempt, retryDelayMs);
     job.log.info({ fromStatus: 'extracting', toStatus: 'queued', code, retryDelayMs }, 'status changed');
     return 'requeued';

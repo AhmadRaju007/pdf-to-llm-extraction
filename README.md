@@ -188,8 +188,9 @@ Postgres owns all state. Redis only carries wake-up jobs and is treated as dispo
   no floats), then checked against its own quote:
   - money, number, percent: the canonical number must appear among the numbers in the quote. A value of 4.9 with the
     quote "4.2%" is rejected.
-  - date: the value must equal a date written in the quote: ISO, month-name forms ("March 1, 2025", "1 March 2025"),
-    ordinals ("1st"), or numeric dates read either way (day first or month first).
+  - date: the value must equal a date written in the quote: year first (`2025-10-14`, `2025-9-14`, `2025/10/14`,
+    `2025.10.14`, read only as Y-M-D), month names ("March 1, 2025", "1 March 2025", "14-Oct-2025", "Oct-14-2025",
+    "14th of October 2025"), or numeric dates with a four-digit year read either way (day first or month first).
   - string: the value, folded (NFKC, case, quotes and dashes, whitespace), must occur in the folded quote as whole
     tokens. "INV-2025-08" is rejected in "INV-2025-0847".
   A miss is a gap `value_not_in_evidence`. Tests: `core/test/values.test.ts`, `core/test/buildValues.test.ts` (the 8
@@ -469,15 +470,15 @@ Counts from `pnpm turbo run test`, all passing:
 
 | Package | Tests | Notes |
 |---|---|---|
-| `@lomi/core` | 157 | Evidence, values (money, number, percent, date, string), carry-over on real fixture text, contracts, warning text |
+| `@lomi/core` | 176 | Evidence, values (money, number, percent, date, string), carry-over on real fixture text, contracts, warning text |
 | `@lomi/extraction` | 200 | Parser, audit, prompt and boundary, four adapters, factory, timeout helper |
 | `@lomi/db` | 13 | Real Postgres: CHECKs, trigger, seed, sweep |
-| `@lomi/api` | 75 | Real Postgres and Redis: one test per error code, status map, sweep, logging, CORS origins |
-| `@lomi/worker` | 31 | Real Postgres and Redis: claim, fencing, reconcile, shutdown, errors, config timings, carry-over end to end |
-| `@lomi/web` | 62 | Component and polling tests |
+| `@lomi/api` | 79 | Real Postgres and Redis: one test per error code, status map, sweep, logging, CORS origins |
+| `@lomi/worker` | 35 | Real Postgres and Redis: claim, fencing, reconcile, shutdown, errors, config timings, carry-over end to end |
+| `@lomi/web` | 64 | Component and polling tests |
 | `@lomi/scripts` | 6 | Adversarial PDF generation and handling |
 | `@lomi/logger` | 21 | Redaction, error serializer, `LOG_LEVEL` |
-| Total | 565 | |
+| Total | 594 | |
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `master` and on pull requests, on ubuntu with Postgres 17 and
 Redis 8 as services (Redis set to `noeviction`), `LLM_PROVIDER=fake`, no secrets. Steps: `pnpm install --frozen-lockfile`,

@@ -53,6 +53,18 @@ describe('error handling', () => {
     expect(await valuesOf(h.prisma, id)).toHaveLength(0);
   });
 
+  it('attempts_exhausted adds a period when the last error has no sentence end', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const stub = createStub({ onCall: () => transientResult('upstream returned 529 overloaded_error') });
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'failed'), 'failure');
+
+    const v = await versionRow(h.prisma, id);
+    expect(v.errorMessage).toBe(
+      'Extraction failed after 3 attempts. Last error (llm_transient): upstream returned 529 overloaded_error. Use Retry to try again.',
+    );
+  });
+
   it('a permanent error (llm_invalid_output) fails at once', async () => {
     const id = await seedInvoiceV1(h.prisma);
     const bad: ExtractionResult = {
@@ -126,6 +138,34 @@ describe('error handling', () => {
     const v = await versionRow(h.prisma, id);
     expect(v).toMatchObject({ status: 'failed', errorCode: 'parse_failed', parsedText: null });
     expect(v.errorMessage).toBe('The PDF is password-protected. Remove the password and upload it again.');
+    expect(stub.calls).toHaveLength(0);
+  });
+
+  it('a PDF with no text layer (a scan) fails with parse_failed and no values; it does not become gaps', async () => {
+    // One blank page and no content stream: what a scan without OCR looks like to the parser.
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets: number[] = [];
+    objs.forEach((o, i) => {
+      offsets.push(pdf.length);
+      pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (const off of offsets) pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    const id = await seedInvoiceV1(h.prisma);
+    await h.prisma.documentVersion.update({ where: { id }, data: { fileBytes: Buffer.from(pdf, 'latin1') } });
+    const stub = createStub();
+    expect(await h.runtime({ extractor: stub }).processVersion(id)).toBe('failed');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', errorCode: 'parse_failed' });
+    expect(v.errorMessage).toBe('The PDF could not be read as text. Upload a text-based PDF instead of a scan.');
+    expect(await valuesOf(h.prisma, id)).toHaveLength(0);
     expect(stub.calls).toHaveLength(0);
   });
 

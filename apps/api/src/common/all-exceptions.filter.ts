@@ -42,7 +42,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const known = this.classify(exception);
     if (known) {
       const statusCode = HTTP_STATUS[known.code];
-      logCodedError(log, { code: known.code, statusCode, err: exception });
+      // Known framework errors are not logged with their message: Nest's 404 quotes the URL with its query
+      // string and body-parser's JSON error quotes the body. The code says what happened.
+      logCodedError(log, { code: known.code, statusCode });
       res.status(statusCode).json(errorBody(known.code, known.message, requestId));
       return;
     }

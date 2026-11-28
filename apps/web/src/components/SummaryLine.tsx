@@ -8,6 +8,6 @@ export function summaryLine(summary: DocumentDetail['summary']): string {
   }
   parts.push(`${summary.pending} pending`, `${summary.approved} approved`, `${summary.corrected} corrected`);
   if (summary.baselineVersion === null) parts.push(`${summary.carriedOver} carried over`);
-  parts.push(`${summary.gaps} gaps`);
+  parts.push(`${summary.gaps} ${summary.gaps === 1 ? 'gap' : 'gaps'}`);
   return parts.join(', ');
 }

@@ -24,6 +24,9 @@ function sanitise(cause: unknown): unknown {
   if (!(cause instanceof Error) || !cause.name.startsWith('PrismaClient')) return cause;
   const safe = new Error(cause.message.trim().split('\n').pop()?.trim() ?? cause.name);
   safe.name = cause.name;
+  // The original frames only: its first lines are the message, which can hold query text.
+  const frames = (cause.stack ?? '').split('\n').filter((l) => /^\s+at /.test(l));
+  safe.stack = [`${safe.name}: ${safe.message}`, ...frames].join('\n');
   const code = (cause as { code?: unknown; errorCode?: unknown }).code ?? (cause as { errorCode?: unknown }).errorCode;
   if (typeof code === 'string') Object.assign(safe, { code });
   return safe;

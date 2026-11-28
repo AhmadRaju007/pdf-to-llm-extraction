@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 76 / 79 slices done (96%)
+- **Overall:** 77 / 79 slices done (97%)
 - **Step in progress:** 9, fixes from the final review
 - **Last update:** 2026-11-28 17:24 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
@@ -128,6 +128,6 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 9.19 README restart/kill, rewording, carried_from_review_id, load/chaos commands, known limits | implementer | done | whole-stack restart (~51 s via lease expiry) and `docker kill` (+ `docker compose up -d worker`) rows; attempt-only-counts-up moved to "enforced by the code"; three unfenced writes named; sweep codes; `version_superseded` on runs only; `carryover.test.ts` v1 -> v2 -> v3; commands carry the lomiv ports and `--build`; one chaos delay (8000, chaos.sh refuses below) |
 | 9.20 PROGRESS.md stale claims | opus | done | "Cut or blocked", 1.8 (5 files), 4.6 (double retry test is in errors.test.ts), 5.7 (screenshots: see 9.16), 7.3 (CI run 46159040131 on 5369939; e6a2730 only touches PROGRESS.md, its run 46159251979 green) |
 | 9.21 lomiv: three worker restarts, stuck row heals and retries, chaos.sh and load pass | opus | done | doc-7e2099c8: 3x `docker restart lomiv-worker-1` -> failed attempts_exhausted (last error worker_shutdown) with Retry -> extracted on attempt 4. doc-5891e39e (queued 3/3) -> failed by itself (sweep backstop) -> POST /retry -> extracted, attempt 4. chaos.sh and load run as printed in README: 5/5 and 5/5 PASS, every invariant 0 (docs/chaos-results.md, docs/load-results.md, docs/load-run.log) |
-| 9.22 uncached turbo lint typecheck test build; /code-review; /security-review of the prompt change | opus | todo |  |
+| 9.22 uncached turbo lint typecheck test build; /code-review; /security-review of the prompt change | opus | done | `pnpm turbo run lint typecheck test build --force`: 32/32 tasks, 0 cached, 594 tests, 0 lint errors. /code-review on 3a16ea5 and on 3a16ea5..HEAD; fixed test-first: 404 and bad-JSON log lines no longer carry the URL query or body (`api/test/logging.test.ts`), coded error logged only after the fenced write, not_found not logged as rejected evidence, sanitised Prisma stack keeps its frames, retry logs the stored attempt_limit, more date forms read (`core/test/values.test.ts`), blank error message falls back, period before "Use Retry", "1 gap". Not changed: punctuation-only string mismatches (loosening; README 11a), shutdown on the last attempt (Issue 1 as specified), per-request system prompt. /security-review: no findings |
 | 9.23 real provider, fresh stack: 16 values match; lomiv reset | opus | todo |  |
 | 9.24 pushed, CI green on the final commit | opus | todo |  |

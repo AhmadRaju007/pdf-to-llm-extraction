@@ -71,6 +71,26 @@ describe('log lines', () => {
     expect(logs.raw()).not.toContain('secret=1');
   });
 
+  it('an unknown route does not log its query string (the framework message quotes the URL)', async () => {
+    const res = await t.http.get('/nope?token=abc123').set('x-request-id', 'log-req-404');
+    expect(res.status).toBe(404);
+    const mine = await linesFor('log-req-404');
+    expect(mine.find((l) => l.msg === 'request failed')).toMatchObject({ code: 'route_not_found', statusCode: 404 });
+    expect(logs.raw()).not.toContain('abc123');
+  });
+
+  it('a malformed JSON body is not logged (the parser message quotes the input)', async () => {
+    const res = await t.http
+      .post('/documents/doc-missing/versions/1/reviews')
+      .set('x-request-id', 'log-req-json')
+      .set('content-type', 'application/json')
+      .send('pw=hunter2');
+    expect(res.status).toBe(400);
+    const mine = await linesFor('log-req-json');
+    expect(mine.find((l) => l.msg === 'request failed')).toMatchObject({ code: 'validation_failed', statusCode: 400 });
+    expect(logs.raw()).not.toContain('hunter2');
+  });
+
   it('give service lines the request id of an upload', async () => {
     const res = await t.http
       .post('/documents')
@@ -119,5 +139,36 @@ describe('log lines', () => {
     expect(mine).toContainEqual(
       expect.objectContaining({ msg: 'status changed', versionId, fromStatus: 'queued', toStatus: 'superseded' }),
     );
+  });
+});
+
+describe('retry status line', () => {
+  it('logs the attempt limit the database stored, not a copy of the UPDATE literal', async () => {
+    const { documentId, versionId } = await uploadDocument(t);
+    await prisma.documentVersion.update({
+      where: { id: versionId },
+      data: { status: 'failed', attempt: 2, errorCode: 'attempts_exhausted' },
+    });
+    // A trigger that stores something other than attempt + 3, so only the stored value can match.
+    await prisma.$executeRawUnsafe(`
+      CREATE OR REPLACE FUNCTION test_retry_limit() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.status = 'queued' AND OLD.status = 'failed' THEN NEW.attempt_limit := NEW.attempt + 7; END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql`);
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER test_retry_limit BEFORE UPDATE ON document_versions FOR EACH ROW EXECUTE FUNCTION test_retry_limit()`,
+    );
+    try {
+      const res = await t.http.post(`/documents/${documentId}/retry`).set('x-request-id', 'retry-limit-1');
+      expect(res.status).toBe(202);
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER test_retry_limit ON document_versions`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION test_retry_limit()`);
+    }
+    const stored = await prisma.documentVersion.findUniqueOrThrow({ where: { id: versionId } });
+    expect(stored.attemptLimit).toBe(9);
+    const line = logs.lines().find((l) => l.msg === 'status changed' && l.versionId === versionId && l.fromStatus === 'failed');
+    expect(line).toMatchObject({ toStatus: 'queued', attempt: 2, attemptLimit: stored.attemptLimit });
   });
 });

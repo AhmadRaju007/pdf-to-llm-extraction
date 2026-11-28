@@ -2,11 +2,13 @@ import { createFakeExtractor } from '@lomi/extraction';
 import { describe, expect, it } from 'vitest';
 import { buildPrompt } from '../src/llm.js';
 import {
+  cannedInvoice,
   captureLogger,
   createStub,
   runsOf,
   seedInvoiceV1,
   transientResult,
+  uploadInvoiceV2,
   useHarness,
   versionRow,
 } from './helpers.js';
@@ -111,5 +113,62 @@ describe('structured logging', () => {
         retryDelayMs: 50,
       }),
     );
+  });
+
+  it('a failure the fence rejects (superseded mid-call) logs no extraction error, only the abandoned attempt', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const out = captureLogger();
+    const stub = createStub({
+      onCall: async () => {
+        await uploadInvoiceV2(h.prisma);
+        return {
+          ok: false,
+          error: { kind: 'permanent', code: 'llm_permanent', message: 'stub: provider refused' },
+          call: { provider: 'fake', model: 'stub-model', request: { sent: true }, rawResponse: null },
+        };
+      },
+    });
+    const rt = h.runtime({ extractor: stub, log: out.log, heartbeatMs: 60_000, leaseSeconds: 30 });
+    expect(await rt.processVersion(id)).toBe('abandoned');
+    const lines = out.lines().filter((l) => l.versionId === id);
+    expect(lines.filter((l) => l.msg === 'extraction error')).toEqual([]);
+    expect(lines).toContainEqual(expect.objectContaining({ msg: 'attempt abandoned, nothing more written to the version' }));
+  });
+
+  it('a retry the fence rejects logs no extraction error either', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const out = captureLogger();
+    const stub = createStub({
+      onCall: async () => {
+        await uploadInvoiceV2(h.prisma);
+        return transientResult('stub: 503 from provider');
+      },
+    });
+    const rt = h.runtime({ extractor: stub, log: out.log, heartbeatMs: 60_000, leaseSeconds: 30 });
+    expect(await rt.processVersion(id)).toBe('abandoned');
+    const lines = out.lines().filter((l) => l.versionId === id);
+    expect(lines.filter((l) => l.msg === 'extraction error')).toEqual([]);
+  });
+
+  it('a not_found gap is not logged as rejected evidence, an invented quote still is', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const out = captureLogger();
+    const stub = createStub({
+      onCall: (_n, req) => {
+        const output = {
+          ...cannedInvoice(req.text),
+          due_date: { status: 'not_found' as const, evidence: '', value: '', reason: 'not stated' },
+          total_amount: { status: 'found' as const, evidence: 'Total Due: $9,999.00', value: '9999.00', reason: '' },
+        };
+        return {
+          ok: true,
+          output,
+          call: { provider: 'fake', model: 'stub-model', request: { sent: true }, rawResponse: output },
+        };
+      },
+    });
+    expect(await h.runtime({ extractor: stub, log: out.log }).processVersion(id)).toBe('extracted');
+    const rejected = out.lines().filter((l) => l.msg === 'evidence rejected');
+    expect(rejected.map((l) => l.field)).toEqual(['total_amount']);
   });
 });

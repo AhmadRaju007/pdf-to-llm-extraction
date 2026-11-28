@@ -267,6 +267,23 @@ describe("DocumentDetailPage", () => {
     expect(await screen.findByText(/took too long to answer/)).toBeInTheDocument();
   });
 
+  it("falls back to the text for the code when the message is blank", async () => {
+    mockApi(() =>
+      ok(
+        makeDetail({
+          version: {
+            ...makeDetail().version,
+            status: "failed",
+            errorCode: "llm_timeout",
+            errorMessage: "  ",
+          },
+        }),
+      ),
+    );
+    renderAt("/documents/doc-1");
+    expect(await screen.findByText(/took too long to answer/)).toBeInTheDocument();
+  });
+
   it("retry posts to /retry", async () => {
     const failed = makeDetail({
       version: {

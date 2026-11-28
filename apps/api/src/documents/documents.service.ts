@@ -339,13 +339,15 @@ export class DocumentsService {
         const row = rows[0];
         if (!row) return { kind: 'no_document' } as const;
 
-        const updated = await tx.$executeRaw`
+        const updated = await tx.$queryRaw<{ attempt_limit: number }[]>`
           UPDATE document_versions
           SET status = 'queued', lease_expires_at = NULL, attempt_limit = attempt + 3,
               error_code = NULL, error_message = NULL, updated_at = now()
           WHERE id = ${row.id}::uuid
-            AND (status = 'failed' OR (status = 'extracting' AND lease_expires_at < now()))`;
-        if (updated === 0) return { kind: 'refused', status: row.status } as const;
+            AND (status = 'failed' OR (status = 'extracting' AND lease_expires_at < now()))
+          RETURNING attempt_limit`;
+        const stored = updated[0];
+        if (!stored) return { kind: 'refused', status: row.status } as const;
 
         if (row.status === 'extracting') {
           await tx.$executeRaw`
@@ -362,7 +364,7 @@ export class DocumentsService {
           version: currentVersion,
           attempt: row.attempt,
           fromStatus: row.status,
-          attemptLimit: row.attempt + 3,
+          attemptLimit: stored.attempt_limit,
         } as const;
       }, TX_OPTIONS);
 

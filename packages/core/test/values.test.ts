@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalise, numbersInText, valueInEvidence, valuesEqual } from '../src/index.js';
+import { canonicalise, datesInText, numbersInText, valueInEvidence, valuesEqual } from '../src/index.js';
 import type { FieldType } from '../src/index.js';
 
 const table: [FieldType, string, string | null][] = [
@@ -118,6 +118,45 @@ describe('valueInEvidence: dates', () => {
   it('does not recognise two-digit years', () => {
     expect(ok('2025-03-01', 'on 03/01/25')).toBe(false);
     expect(ok('2025-03-01', 'on March 1, 25')).toBe(false);
+  });
+  it.each([
+    ['2025-10-14', 'due 14-Oct-2025'],
+    ['2025-10-14', 'due 14-October-2025'],
+    ['2025-10-14', 'due Oct-14-2025'],
+    ['2025-10-14', 'due 14th of October 2025'],
+    ['2025-10-14', 'due 14 of Oct 2025'],
+    ['2025-10-14', 'due 2025/10/14'],
+    ['2025-10-14', 'due 2025.10.14'],
+    ['2025-09-14', 'due 2025-9-14'],
+    ['2025-09-04', 'due 2025-09-4'],
+  ])('reads %s in %j', (value, quote) => {
+    expect(ok(value, quote)).toBe(true);
+  });
+  it.each([
+    ['2025-10-15', 'due 14-Oct-2025'],
+    ['2025-10-15', 'due 14-October-2025'],
+    ['2025-10-15', 'due Oct-14-2025'],
+    ['2025-10-15', 'due 14th of October 2025'],
+    ['2025-10-15', 'due 2025/10/14'],
+    ['2025-10-15', 'due 2025.10.14'],
+    ['2025-09-15', 'due 2025-9-14'],
+  ])('does not read %s in %j', (value, quote) => {
+    expect(ok(value, quote)).toBe(false);
+  });
+  it('reads a year-first numeric date only as Y-M-D', () => {
+    expect(ok('2025-03-01', 'due 2025/03/01')).toBe(true);
+    expect(ok('2025-01-03', 'due 2025/03/01')).toBe(false);
+    expect(ok('2025-01-03', 'due 2025.03.01')).toBe(false);
+  });
+  it('does not read new forms glued to digits or impossible dates', () => {
+    expect(ok('2025-10-14', 'due 12025/10/14')).toBe(false);
+    expect(ok('2025-10-14', 'due 2025/10/145')).toBe(false);
+    expect(ok('2025-02-30', 'due 2025/02/30')).toBe(false);
+    expect(ok('2025-02-30', 'due 30-Feb-2025')).toBe(false);
+  });
+  it('yields nothing for a two-digit year such as 10/14/25', () => {
+    expect(datesInText('due 10/14/25')).toEqual([]);
+    expect(datesInText('due 14-Oct-25')).toEqual([]);
   });
   it('accepts the value when it is the second date in the quote', () => {
     expect(ok('2025-10-14', 'from 2025-09-14 until October 14, 2025')).toBe(true);

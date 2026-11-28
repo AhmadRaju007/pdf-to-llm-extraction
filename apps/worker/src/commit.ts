@@ -162,11 +162,10 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
     valueCount++;
     if (d.gapReasonCode !== null) {
       gaps++;
-      rejected.push({
-        field: d.field,
-        gapReasonCode: d.gapReasonCode,
-        quoteLength: (d.rejectedEvidence ?? d.evidence ?? '').length,
-      });
+      // Only a quote that was actually rejected; a not_found gap has none to report.
+      if (d.rejectedEvidence !== null) {
+        rejected.push({ field: d.field, gapReasonCode: d.gapReasonCode, quoteLength: d.rejectedEvidence.length });
+      }
     } else {
       pending++;
     }

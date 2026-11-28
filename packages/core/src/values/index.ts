@@ -145,13 +145,14 @@ const MONTH_NUMBER: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 const MONTH_WORD = [...MONTH_NUMBER.keys()].toSorted((a, b) => b.length - a.length).join('|');
 
-const ISO_IN_TEXT = /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
+// Year first (Y-M-D only): 2025-10-14, 2025-9-14, 2025/10/14, 2025.10.14.
+const ISO_IN_TEXT = /(?<!\d)(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?!\d)/g;
 const MONTH_FIRST = new RegExp(
-  `(?<![\\p{L}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?!\\d)`,
+  `(?<![\\p{L}])(${MONTH_WORD})\\.?(?:\\s+|-)(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+|-)(\\d{4})(?!\\d)`,
   'giu',
 );
 const DAY_FIRST = new RegExp(
-  `(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_WORD})\\.?,?\\s+(\\d{4})(?!\\d)`,
+  `(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of\\s+|\\s+|-)(${MONTH_WORD})\\.?(?:,?\\s+|-)(\\d{4})(?!\\d)`,
   'giu',
 );
 const NUMERIC_DATE = /(?<!\d)(\d{1,2})([/.-])(\d{1,2})\2(\d{4})(?!\d)/g;
@@ -165,7 +166,7 @@ export function datesInText(evidence: string): string[] {
     const iso = `${pad(y, 4)}-${pad(m, 2)}-${pad(d, 2)}`;
     if (isRealIsoDate(iso)) out.push(iso);
   };
-  for (const m of evidence.matchAll(ISO_IN_TEXT)) add(m[1] ?? '', m[2] ?? '', m[3] ?? '');
+  for (const m of evidence.matchAll(ISO_IN_TEXT)) add(m[1] ?? '', m[3] ?? '', m[4] ?? '');
   for (const m of evidence.matchAll(MONTH_FIRST)) {
     add(m[3] ?? '', MONTH_NUMBER.get((m[1] ?? '').toLowerCase()) ?? 0, m[2] ?? '');
   }
