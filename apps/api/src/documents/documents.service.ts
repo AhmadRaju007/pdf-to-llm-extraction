@@ -176,13 +176,14 @@ export class DocumentsService {
           current_version: number;
           status: string;
           error_code: string | null;
+          error_message: string | null;
           has_warnings: boolean;
           needs_review: number;
           updated_at: Date;
         }[]
       >`
         SELECT d.id, d.type::text AS type, d.title, d.current_version,
-               v.status::text AS status, v.error_code,
+               v.status::text AS status, v.error_code, v.error_message,
                (jsonb_array_length(v.warnings) > 0) AS has_warnings,
                CASE WHEN v.status = 'extracted' THEN (
                  SELECT count(*)::int FROM extracted_values ev
@@ -203,6 +204,7 @@ export class DocumentsService {
           needsReview: r.needs_review,
           hasWarnings: r.has_warnings,
           errorCode: r.error_code,
+          errorMessage: r.error_message,
           updatedAt: r.updated_at.toISOString(),
         })),
       );

@@ -19,6 +19,7 @@ const item = (over: Record<string, unknown>) => ({
   needsReview: 3,
   hasWarnings: true,
   errorCode: null,
+  errorMessage: null,
   updatedAt: '',
   ...over,
 });
@@ -64,5 +65,14 @@ describe('DocumentsPage', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Invoice' }));
     fireEvent.click(screen.getByRole('button', { name: 'Upload document' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+  });
+
+  it("shows a failed document's own error message, not the generic text for its code", async () => {
+    const msg = 'The PDF is password-protected. Remove the password and upload it again.';
+    mockApi(() => ok([item({ status: 'failed', errorCode: 'parse_failed', errorMessage: msg, needsReview: 0 })]));
+    renderAt('/');
+    const row = (await screen.findByRole('link', { name: 'acme.pdf' })).closest('tr') as HTMLElement;
+    expect(within(row).getAllByText(msg).length).toBeGreaterThan(0);
+    expect(within(row).queryByText(/instead of a scan/)).not.toBeInTheDocument();
   });
 });

@@ -392,6 +392,22 @@ describe("reading a document", () => {
       needsReview: 2,
       hasWarnings: true,
     });
+    expect(items[ia]).toMatchObject({ errorMessage: null });
+  });
+
+  it("lists a failed document with the version's own error message", async () => {
+    const d = await uploadDocument(t, "invoice", pdf("lf"), "locked.pdf");
+    await prisma.$executeRaw`
+      UPDATE document_versions SET status = 'failed', error_code = 'parse_failed',
+        error_message = 'The PDF is password-protected. Remove the password and upload it again.'
+      WHERE id = ${d.versionId}::uuid`;
+    const res = await t.http.get("/documents");
+    const item = (res.body.data as { id: string }[]).find((x) => x.id === d.documentId);
+    expect(item).toMatchObject({
+      status: "failed",
+      errorCode: "parse_failed",
+      errorMessage: "The PDF is password-protected. Remove the password and upload it again.",
+    });
   });
 });
 

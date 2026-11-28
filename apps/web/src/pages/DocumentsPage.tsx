@@ -9,6 +9,10 @@ import { describeError, messageForCode } from '@/lib/errors';
 import { DOCUMENT_TYPE_LABELS } from '@/lib/labels';
 import { useDocuments } from '@/lib/queries';
 
+/** The version's own failure message (more specific than the per-code text), else the text for its code. */
+const failureText = (d: { errorCode: string | null; errorMessage: string | null }): string | null =>
+  d.errorMessage?.trim() ? d.errorMessage : messageForCode(d.errorCode);
+
 export function DocumentsPage() {
   const { data, error, isPending } = useDocuments();
 
@@ -40,18 +44,18 @@ export function DocumentsPage() {
             <TableBody>
               {data.map((d) => (
                 <TableRow key={d.id}>
-                  <TableCell>
+                  <TableCell className="whitespace-normal break-words sm:whitespace-nowrap">
                     <Link to={`/documents/${d.id}`} className="font-medium underline">
                       {d.title}
                     </Link>
-                    <div className="mt-1 grid gap-1 text-sm sm:hidden">
+                    <div className="mt-1 grid gap-1 text-sm whitespace-normal sm:hidden">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={d.status} />
                         <span>v{d.currentVersion}</span>
                         <span className="text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.type]}</span>
                       </div>
-                      {d.status === 'failed' && messageForCode(d.errorCode) ? (
-                        <p className="text-xs text-muted-foreground">{messageForCode(d.errorCode)}</p>
+                      {d.status === 'failed' && failureText(d) ? (
+                        <p className="text-xs whitespace-normal text-muted-foreground">{failureText(d)}</p>
                       ) : null}
                       <p>{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</p>
                       {d.hasWarnings ? (
@@ -65,8 +69,8 @@ export function DocumentsPage() {
                   <TableCell className="hidden sm:table-cell">{DOCUMENT_TYPE_LABELS[d.type]}</TableCell>
                   <TableCell className="hidden sm:table-cell">
                     <StatusBadge status={d.status} />
-                    {d.status === 'failed' && messageForCode(d.errorCode) ? (
-                      <p className="text-xs text-muted-foreground">{messageForCode(d.errorCode)}</p>
+                    {d.status === 'failed' && failureText(d) ? (
+                      <p className="text-xs whitespace-normal text-muted-foreground">{failureText(d)}</p>
                     ) : null}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">v{d.currentVersion}</TableCell>

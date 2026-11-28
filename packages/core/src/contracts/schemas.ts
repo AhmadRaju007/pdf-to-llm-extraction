@@ -85,6 +85,7 @@ export const documentListItemSchema = z.object({
   needsReview: z.number().int(),
   hasWarnings: z.boolean(),
   errorCode: z.string().nullable(),
+  errorMessage: z.string().nullable(),
   updatedAt: isoDate,
 });
 export type DocumentListItem = z.infer<typeof documentListItemSchema>;
