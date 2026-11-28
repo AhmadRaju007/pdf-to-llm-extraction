@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createExtractorFromEnv, readLlmConfig } from '../src/llm/factory.js';
 
+const TAIL = 'then run `docker compose up -d worker` (a restart does not reload .env); failed documents are retried automatically.';
+
 describe('readLlmConfig', () => {
+  it('not-configured messages tell how to reload the worker', () => {
+    const messages = [
+      readLlmConfig({ LLM_PROVIDER: 'mistral', LLM_API_KEY: 'k' }),
+      readLlmConfig({ LLM_PROVIDER: 'openai', LLM_MODEL: 'gpt-x' }),
+      readLlmConfig({ LLM_PROVIDER: 'openai', LLM_API_KEY: 'k-12345678' }),
+    ].map((r) => (r.ok ? '' : r.error.message));
+    expect(messages[0]).toBe(
+      `LLM_PROVIDER "mistral" is not supported. Use one of: anthropic, openai, google, fake. Fix the setting, ${TAIL}`,
+    );
+    expect(messages[1]).toBe(`LLM_API_KEY is not set for provider "openai". Set it, ${TAIL}`);
+    expect(messages[2]).toBe(`LLM_MODEL is required for provider "openai". Set it, ${TAIL}`);
+  });
+
   it('defaults to anthropic with claude-opus-5-5', () => {
     const r = readLlmConfig({ LLM_API_KEY: 'sk-test-123456' });
     expect(r).toEqual({ ok: true, config: { provider: 'anthropic', model: 'claude-opus-5-5', apiKey: 'sk-test-123456' } });

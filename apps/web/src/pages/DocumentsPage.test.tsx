@@ -29,14 +29,27 @@ describe('DocumentsPage', () => {
     renderAt('/');
     const row = (await screen.findByRole('link', { name: 'acme.pdf' })).closest('tr');
     expect(row).not.toBeNull();
-    const r = within(row as HTMLElement);
-    expect(r.getByText('Invoice')).toBeInTheDocument();
-    expect(r.getByText('Extracted')).toBeInTheDocument();
-    expect(r.getByText('v2')).toBeInTheDocument();
-    expect(r.getByText('3 need review')).toBeInTheDocument();
-    expect(r.getByText('Has warnings')).toBeInTheDocument();
+    const cells = within(row as HTMLElement).getAllByRole('cell');
+    // cells[0] is the title cell (with the compact phone summary); the rest are the table columns.
+    expect(within(cells[1] as HTMLElement).getByText('Invoice')).toBeInTheDocument();
+    expect(within(cells[2] as HTMLElement).getByText('Extracted')).toBeInTheDocument();
+    expect(within(cells[3] as HTMLElement).getByText('v2')).toBeInTheDocument();
+    expect(within(cells[4] as HTMLElement).getByText('3 need review')).toBeInTheDocument();
+    expect(within(cells[5] as HTMLElement).getByText('Has warnings')).toBeInTheDocument();
     const other = within(screen.getByRole('link', { name: 'lease.pdf' }).closest('tr') as HTMLElement);
     expect(other.queryByText('Has warnings')).not.toBeInTheDocument();
+  });
+
+  it('shows status, version, review progress and warnings inside the title cell for phone widths', async () => {
+    mockApi(() => ok([item({})]));
+    renderAt('/');
+    const row = (await screen.findByRole('link', { name: 'acme.pdf' })).closest('tr') as HTMLElement;
+    const titleCell = within(within(row).getAllByRole('cell')[0] as HTMLElement);
+    expect(titleCell.getByText('Extracted')).toBeInTheDocument();
+    expect(titleCell.getByText('v2')).toBeInTheDocument();
+    expect(titleCell.getByText('3 need review')).toBeInTheDocument();
+    expect(titleCell.getByText('Has warnings')).toBeInTheDocument();
+    expect(titleCell.getAllByRole('link')).toHaveLength(1);
   });
 
   it('shows the server message in a toast when the upload fails', async () => {

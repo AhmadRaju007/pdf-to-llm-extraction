@@ -1,6 +1,6 @@
 import { reviewState, summariseProgress } from '@lomi/core';
 import { describe, expect, it } from 'vitest';
-import { createStub, seedInvoiceV1, uploadInvoiceV2, useHarness, valuesOf, versionRow } from './helpers.js';
+import { createStub, seedInvoiceV1, uploadInvoiceV2, uploadInvoiceVersion, useHarness, valuesOf, versionRow } from './helpers.js';
 
 const h = useHarness('carryover');
 
@@ -73,5 +73,32 @@ describe('carry-over end to end', () => {
       })),
     );
     expect(progress).toMatchObject({ pending: 2, carriedOver: 3, approved: 0, corrected: 0, total: 5 });
+  });
+
+  it('a carried review always points at the original human review, also from v3 on', async () => {
+    const rt = h.runtime({ extractor: createStub() });
+    const v1 = await seedInvoiceV1(h.prisma);
+    expect(await rt.processVersion(v1)).toBe('extracted');
+    const v1Values = await valuesOf(h.prisma, v1);
+    for (const value of v1Values) {
+      await h.prisma.review.create({ data: { valueId: value.id, decision: 'approved', note: `ok ${value.field}` } });
+    }
+    const v1Reviews = await h.prisma.review.findMany({ where: { value: { versionId: v1 } } });
+
+    const v2 = await uploadInvoiceVersion(h.prisma, 'invoice-001.pdf');
+    expect(await rt.processVersion(v2)).toBe('extracted');
+    const v3 = await uploadInvoiceVersion(h.prisma, 'invoice-001.pdf');
+    expect(await rt.processVersion(v3)).toBe('extracted');
+
+    const originalByField = new Map(v1Values.map((v) => [v.field, v1Reviews.find((r) => r.valueId === v.id)?.id]));
+    for (const [version, label] of [[v2, 'v2'], [v3, 'v3']] as const) {
+      const values = await valuesOf(h.prisma, version);
+      expect(values).toHaveLength(5);
+      for (const value of values) {
+        const reviews = await h.prisma.review.findMany({ where: { valueId: value.id } });
+        expect(reviews, `${label} ${value.field}`).toHaveLength(1);
+        expect(reviews[0]?.carriedFromReviewId, `${label} ${value.field}`).toBe(originalByField.get(value.field));
+      }
+    }
   });
 });

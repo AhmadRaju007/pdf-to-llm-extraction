@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { GapNotice } from '@/components/GapNotice';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -69,6 +70,14 @@ export function ReviewDialog({ documentId, value, disabled }: Props) {
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
+          {value.gap ? (
+            <GapNotice gap={value.gap} />
+          ) : (
+            <p className="text-sm">
+              <span className="text-muted-foreground">Evidence: </span>
+              {value.evidence ? <q>{value.evidence}</q> : 'None'}
+            </p>
+          )}
           <div className="grid gap-1.5">
             <Label htmlFor={`corrected-${value.id}`}>Corrected value</Label>
             <Input

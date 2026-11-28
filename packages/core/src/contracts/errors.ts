@@ -60,3 +60,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   version_superseded: 'A newer version was uploaded while this one was being extracted. The newer version is extracted instead.',
   route_not_found: 'This API route does not exist. Check the method and path.',
 };
+
+/** Version error messages for `parse_failed`, by what went wrong; the code is the same for all of them. */
+export const PARSE_FAILED_MESSAGES = {
+  password: 'The PDF is password-protected. Remove the password and upload it again.',
+  damaged: 'The PDF is damaged or incomplete and could not be read. Upload the file again.',
+  no_text: ERROR_MESSAGES.parse_failed,
+} as const;

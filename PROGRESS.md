@@ -1,6 +1,6 @@
 # Progress
 
-- **Overall:** 62 / 79 slices done (78%)
+- **Overall:** 70 / 79 slices done (88%)
 - **Step in progress:** 9, fixes from the final review
 - **Last update:** 2026-11-28 16:58 UTC
 - **Cut or blocked:** nothing yet
@@ -114,14 +114,14 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 9.5 core: string and date values checked against their quote (issue 4) | implementer | done | `turbo run test --filter=@lomi/core` 157 tests: 8 string/date fields with a real quote and an unrelated value -> `value_not_in_evidence`; all 16 expected values found on the real fixture text with live-run quotes; dates in ISO, month-name, ordinal and numeric (either reading) forms; strings folded (NFKC, case, quotes/dashes, whitespace) and matched as whole tokens (opus added: `INV-2025-08` rejected in `INV-2025-0847`); every fake output still found (extraction pipeline test) |
 | 9.6 extraction: random prompt boundary per request, extract-v2 (issue 11) | implementer | done | `prompt.test.ts`: text holding `</document>` + an instruction stays verbatim inside `<document-HEX>`...`</document-HEX>`, one open and one close tag, system prompt names the same boundary, two calls differ, boundary regenerated on collision; snapshot updated; `turbo run test --filter=@lomi/extraction` 192 tests, worker 22 |
 | 9.7 typed parse warnings {code, message} from the API, rendered (issue 2) | implementer | done | `describeWarning.test.ts` literal sentence per code; `scripts/test/adversarial.test.ts`: the injected fixture's instruction_like_text message contains the hidden `9,999.00` line, no `[object Object]`; `api/test/behaviour.test.ts` with a real warning object (red: `["[object Object]"]`); `DocumentDetailPage.test.tsx` renders the message. turbo lint/typecheck/test core, api, web, scripts, worker 19/19 |
-| 9.8 CORS for 127.0.0.1, not-configured message says `docker compose up -d worker` (issue 9) | implementer | todo |  |
-| 9.9 web: list at 390 px shows status, version, review progress | implementer | todo |  |
-| 9.10 web: corrected value prominent, original secondary | implementer | todo |  |
-| 9.11 web: gap heading says why (not found, evidence rejected, ...) | implementer | todo |  |
-| 9.12 web: pending and carried-over pills differ; review dialog shows the quote | implementer | todo |  |
-| 9.13 api: empty file and password-protected PDF each get their own message | implementer | todo |  |
-| 9.14 web: page errors show the server's message | implementer | todo |  |
-| 9.15 api: non-ASCII upload filenames | implementer | todo |  |
+| 9.8 CORS for 127.0.0.1, not-configured message says `docker compose up -d worker` (issue 9) | implementer | done | `api/test/web-origin.test.ts`: compose WEB_ORIGIN lists localhost and 127.0.0.1, booted app sends the allow header for both and not for a foreign origin; `factory.test.ts` asserts all three messages |
+| 9.9 web: list at 390 px shows status, version, review progress | implementer | done | `DocumentsPage.test.tsx`: title cell carries status, vN, need-review and warnings (`sm:hidden`), other columns `hidden sm:table-cell`; 390 px screenshot in 9.16 |
+| 9.10 web: corrected value prominent, original secondary | implementer | done | `ValueItem.test.tsx`: corrected value bold as Value, `Extracted: 3525.00` secondary; corrected gap; carried-over approval still says `Review: Approved` (opus fix) |
+| 9.11 web: gap heading says why (not found, evidence rejected, ...) | implementer | done | `ValueItem.test.tsx` one heading per gap code; `SummaryLine.test.ts` says `N gaps` |
+| 9.12 web: pending and carried-over pills differ; review dialog shows the quote | implementer | done | `ValueItem.test.tsx` distinct badge variant per state (pending amber); dialog shows the quote or the gap notice |
+| 9.13 api: empty file and password-protected PDF each get their own message | implementer | done | `api/test/errors.test.ts` 0-byte upload; `extraction/test/parse.test.ts` password / truncated / non-PDF classification; `worker/test/errors.test.ts` password and truncated PDFs fail parse_failed with their own message (fixture from `make-password-pdf.py`, RC4-128, stdlib only); failure alert shows the message once (opus: attempts_exhausted message keeps only the last error's first sentence, `shutdown.test.ts`) |
+| 9.14 web: page errors show the server's message | implementer | done | `lib/errors.test.ts`: version_not_found keeps `Pick one of its versions (1 to 3)` |
+| 9.15 api: non-ASCII upload filenames | implementer | done | reproduced on lomiv (`facture-été-№1.pdf` stored as `facture-Ã©tÃ©-â1.pdf`); fix `defParamCharset: 'utf8'`; `api/test/errors.test.ts` upload returns the UTF-8 title |
 | 9.16 screenshots at 1280 and 390 in docs/screenshots | opus | todo |  |
 | 9.17 README claims table, each row resolved | opus | todo |  |
 | 9.18 README section 11 and How verified rows; worker llm_permanent test, retry delay unit test | implementer | todo |  |

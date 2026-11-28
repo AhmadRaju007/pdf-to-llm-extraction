@@ -93,6 +93,22 @@ describe('invalid_file (400)', () => {
     );
   });
 
+  it('gives an empty file its own message', async () => {
+    const res = await t.http
+      .post('/documents')
+      .field('type', 'invoice')
+      .attach('file', Buffer.alloc(0), { filename: 'empty.pdf', contentType: 'application/pdf' });
+    expectError(res, 400, 'invalid_file');
+    expect(res.body.message).toBe('The uploaded file is empty (0 bytes). Upload the PDF again.');
+  });
+
+  it('keeps a non-ASCII filename as UTF-8', async () => {
+    const name = 'facture-été-№1.pdf';
+    const { documentId } = await uploadDocument(t, 'invoice', pdf(), name);
+    const res = await t.http.get(`/documents/${documentId}`);
+    expect(res.body.data.title).toBe(name);
+  });
+
   it('rejects a non-PDF new version and creates nothing', async () => {
     const { documentId } = await uploadDocument(t);
     const res = await t.http

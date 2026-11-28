@@ -2,6 +2,8 @@ import { ERROR_CODES, ERROR_MESSAGES } from '@lomi/core';
 import type { ErrorCode } from '@lomi/core';
 import { ApiError } from './api';
 
+const GENERIC_ERROR = 'Something went wrong. Try again.';
+
 /** One plain-words message per API error code (exhaustive, from the shared contract). */
 export const ERROR_TEXT: Record<ErrorCode, string> = ERROR_MESSAGES;
 
@@ -16,17 +18,17 @@ export function messageForCode(code: string | null | undefined): string | null {
 
 /**
  * Human message for any thrown value. Network failures keep their own
- * "Cannot reach the API" text; known codes use the shared text; anything else
- * falls back to the server's message.
+ * "Cannot reach the API" text; otherwise the server's message wins (it is more
+ * specific than the shared per-code text), falling back to the per-code text.
  */
 export function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 0 || error.code === 'NETWORK_ERROR' || error.code === 'INVALID_RESPONSE') {
       return error.message;
     }
-    return messageForCode(error.code) ?? error.message;
+    return error.message.trim() ? error.message : (messageForCode(error.code) ?? GENERIC_ERROR);
   }
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+  return error instanceof Error ? error.message : GENERIC_ERROR;
 }
 
 /** The server's own message, verbatim (used in toasts). */

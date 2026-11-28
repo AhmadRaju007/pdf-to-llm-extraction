@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   createStub,
@@ -71,6 +73,31 @@ describe('error handling', () => {
     expect(stub.calls).toHaveLength(1);
   });
 
+  it('a permanent error (llm_permanent, HTTP 400) fails at once with no retry', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const rejected: ExtractionResult = {
+      ok: false,
+      error: { kind: 'permanent', code: 'llm_permanent', status: 400, message: 'stub: the provider rejected the request with HTTP 400' },
+      call: { provider: 'fake', model: 'stub-model', request: { sent: true }, rawResponse: { error: 'bad request' } },
+    };
+    const stub = createStub({ onCall: () => rejected });
+    await h.runtime({ extractor: stub }).start();
+    await waitFor(statusIs(id, 'failed'), 'failure');
+
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', attempt: 1, errorCode: 'llm_permanent', leaseExpiresAt: null });
+    expect(v.errorMessage).toBe('stub: the provider rejected the request with HTTP 400');
+    const runs = await runsOf(h.prisma, id);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ errorCode: 'llm_permanent' });
+    expect(runs[0]?.finishedAt).not.toBeNull();
+    expect(stub.calls).toHaveLength(1);
+    expect(await valuesOf(h.prisma, id)).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 400)); // longer than the harness retry delay: nothing may follow
+    expect(stub.calls).toHaveLength(1);
+    expect((await runsOf(h.prisma, id)).length).toBe(1);
+  });
+
   it('bytes that are not a PDF fail with parse_failed and never reach the model', async () => {
     const id = await seedInvoiceV1(h.prisma);
     await h.prisma.documentVersion.update({
@@ -86,6 +113,30 @@ describe('error handling', () => {
     const runs = await runsOf(h.prisma, id);
     expect(runs).toHaveLength(1);
     expect(runs[0]?.errorCode).toBe('parse_failed');
+  });
+
+  it('a password-protected PDF fails with parse_failed and says so', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const bytes = await readFile(
+      fileURLToPath(new URL('../../../packages/extraction/test/fixtures/password-protected.pdf', import.meta.url)),
+    );
+    await h.prisma.documentVersion.update({ where: { id }, data: { fileBytes: bytes } });
+    const stub = createStub();
+    expect(await h.runtime({ extractor: stub }).processVersion(id)).toBe('failed');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', errorCode: 'parse_failed', parsedText: null });
+    expect(v.errorMessage).toBe('The PDF is password-protected. Remove the password and upload it again.');
+    expect(stub.calls).toHaveLength(0);
+  });
+
+  it('a truncated PDF fails with parse_failed and says it is damaged', async () => {
+    const id = await seedInvoiceV1(h.prisma);
+    const whole = await readFile(fileURLToPath(new URL('../../../fixtures/documents/invoice-001.pdf', import.meta.url)));
+    await h.prisma.documentVersion.update({ where: { id }, data: { fileBytes: whole.subarray(0, whole.length >> 1) } });
+    expect(await h.runtime({ extractor: createStub() }).processVersion(id)).toBe('failed');
+    const v = await versionRow(h.prisma, id);
+    expect(v).toMatchObject({ status: 'failed', errorCode: 'parse_failed' });
+    expect(v.errorMessage).toBe('The PDF is damaged or incomplete and could not be read. Upload the file again.');
   });
 
   it('an unknown exception is treated as transient with internal_error and never leaks its message', async () => {

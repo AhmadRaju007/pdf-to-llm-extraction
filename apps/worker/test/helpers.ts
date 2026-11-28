@@ -57,7 +57,12 @@ export async function seedInvoiceV1(prisma: PrismaClient): Promise<string> {
 
 /** Mirrors the API's upload transaction: lock the document, add the next version, supersede unfinished ones. */
 export async function uploadInvoiceV2(prisma: PrismaClient): Promise<string> {
-  const bytes = await readFile(fixturePath('documents/invoice-001.v2.pdf'));
+  return uploadInvoiceVersion(prisma, 'invoice-001.v2.pdf');
+}
+
+/** Adds the next version of the invoice document from a file under fixtures/documents. */
+export async function uploadInvoiceVersion(prisma: PrismaClient, fileName: string): Promise<string> {
+  const bytes = await readFile(fixturePath(`documents/${fileName}`));
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM documents WHERE id = ${INVOICE_DOC_ID} FOR UPDATE`;
     const last = await tx.documentVersion.findFirstOrThrow({
@@ -74,7 +79,7 @@ export async function uploadInvoiceV2(prisma: PrismaClient): Promise<string> {
       data: {
         documentId: INVOICE_DOC_ID,
         version: last.version + 1,
-        fileName: 'invoice-001.v2.pdf',
+        fileName,
         fileBytes: bytes,
         fileSha256: createHash('sha256').update(bytes).digest('hex'),
         byteSize: bytes.length,

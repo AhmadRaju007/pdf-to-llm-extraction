@@ -26,6 +26,16 @@ export const GAP_CODE_TEXT: Record<GapCode, string> = {
   missing_in_output: 'The model left this field out of its answer.',
 };
 
+/** Short heading that says why a value is a gap. */
+export const GAP_CODE_HEADING: Record<GapCode, string> = {
+  not_found: 'Not found',
+  evidence_not_in_text: 'Evidence rejected',
+  evidence_too_short: 'Quote too short',
+  value_not_in_evidence: 'Value not in quote',
+  value_unparseable: 'Value unreadable',
+  missing_in_output: 'Missing from output',
+};
+
 type ReviewState = ValueView['state'];
 
 export const STATE_TEXT: Record<ReviewState, string> = {

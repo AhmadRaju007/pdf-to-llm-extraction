@@ -13,7 +13,15 @@ export interface ParsedPdf {
 
 export type ParseResult =
   | { ok: true; data: ParsedPdf }
-  | { ok: false; error: { code: 'invalid_file'; message: string } };
+  | { ok: false; error: { code: 'invalid_file'; message: string; kind: ParseFailureKind } };
+
+/** Why a PDF could not be parsed: it needs a password, or it is damaged / not readable as a PDF. */
+export type ParseFailureKind = 'password' | 'damaged';
+
+/** pdf.js signals a password-protected file with a PasswordException (NEED_PASSWORD = 1, INCORRECT_PASSWORD = 2). */
+export function classifyParseError(err: unknown): ParseFailureKind {
+  return err instanceof Error && err.name === 'PasswordException' ? 'password' : 'damaged';
+}
 
 /**
  * Raw (un-normalised) text of all pages, each visual line terminated by '\n'.
@@ -43,6 +51,6 @@ export async function safeParsePdf(bytes: Uint8Array): Promise<ParseResult> {
     return { ok: true, data: await parsePdf(bytes) };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: { code: 'invalid_file', message } };
+    return { ok: false, error: { code: 'invalid_file', message, kind: classifyParseError(err) } };
   }
 }

@@ -55,7 +55,10 @@ describe('shutdown', () => {
     expect(v.status).toBe('failed');
     expect(v.errorCode).toBe('attempts_exhausted');
     expect(v.errorMessage).toContain('worker_shutdown');
-    expect(v.errorMessage).toMatch(/^Extraction failed after 1 attempts\. Last error \(worker_shutdown\): /);
+    expect(v.errorMessage).toBe(
+      'Extraction failed after 1 attempt. Last error (worker_shutdown): The worker was shut down while extracting this version. Use Retry to try again.',
+    );
+    expect(v.errorMessage).not.toContain('queued again automatically');
     expect(v.leaseExpiresAt).toBeNull();
     expect(v.attempt).toBe(1);
     const runs = await runsOf(h.prisma, id);

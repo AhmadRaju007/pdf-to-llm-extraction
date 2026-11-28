@@ -216,8 +216,7 @@ describe("DocumentDetailPage", () => {
     expect(
       await screen.findByRole("button", { name: "Retry extraction" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/took too long to answer/)).toBeInTheDocument();
-    expect(screen.getByText(/timed out after 60s/)).toBeInTheDocument();
+    expect(screen.getByText("timed out after 60s")).toBeInTheDocument();
     unmount();
 
     serve();
@@ -226,6 +225,46 @@ describe("DocumentDetailPage", () => {
     expect(
       screen.queryByRole("button", { name: "Retry extraction" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("prints the failure message once, with the code", async () => {
+    const message =
+      "The PDF is password-protected. Remove the password and upload it again.";
+    mockApi(() =>
+      ok(
+        makeDetail({
+          version: {
+            ...makeDetail().version,
+            status: "failed",
+            errorCode: "parse_failed",
+            errorMessage: message,
+          },
+        }),
+      ),
+    );
+    renderAt("/documents/doc-1");
+    await screen.findByRole("alert");
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(screen.queryByText(/instead of a scan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Server message/)).not.toBeInTheDocument();
+    expect(screen.getByText("Code: parse_failed")).toBeInTheDocument();
+  });
+
+  it("falls back to the text for the code when there is no message", async () => {
+    mockApi(() =>
+      ok(
+        makeDetail({
+          version: {
+            ...makeDetail().version,
+            status: "failed",
+            errorCode: "llm_timeout",
+            errorMessage: null,
+          },
+        }),
+      ),
+    );
+    renderAt("/documents/doc-1");
+    expect(await screen.findByText(/took too long to answer/)).toBeInTheDocument();
   });
 
   it("retry posts to /retry", async () => {

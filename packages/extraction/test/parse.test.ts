@@ -65,3 +65,28 @@ describe('safeParsePdf', () => {
     expect(r).toMatchObject({ ok: false, error: { code: 'invalid_file' } });
   });
 });
+
+describe('safeParsePdf failure kinds', () => {
+  const fixtureFile = (name: string) =>
+    new Uint8Array(readFileSync(resolve(root, `packages/extraction/test/fixtures/${name}`)));
+
+  it('a password-protected PDF is kind "password"', async () => {
+    const r = await safeParsePdf(fixtureFile('password-protected.pdf'));
+    expect(r).toMatchObject({ ok: false, error: { code: 'invalid_file', kind: 'password' } });
+  });
+
+  it('the first half of a real invoice is kind "damaged"', async () => {
+    const whole = pdf('invoice-001');
+    const r = await safeParsePdf(whole.slice(0, whole.length >> 1));
+    expect(r).toMatchObject({ ok: false, error: { kind: 'damaged' } });
+  });
+
+  it('bytes that are not a PDF are kind "damaged"', async () => {
+    const r = await safeParsePdf(new TextEncoder().encode('this is not a pdf at all'));
+    expect(r).toMatchObject({ ok: false, error: { kind: 'damaged' } });
+  });
+
+  it('a readable PDF still parses', async () => {
+    expect((await safeParsePdf(pdf('invoice-001'))).ok).toBe(true);
+  });
+});

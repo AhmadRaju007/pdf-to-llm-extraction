@@ -40,6 +40,9 @@ const PDF_MAGIC = '%PDF-';
 
 function checkPdf(file: UploadedFile | undefined): Result<UploadedFile> {
   if (!file) return err('validation_failed', 'No file was sent. Attach a PDF in the "file" field and try again.');
+  if (file.buffer.length === 0) {
+    return err('invalid_file', 'The uploaded file is empty (0 bytes). Upload the PDF again.');
+  }
   if (file.buffer.subarray(0, PDF_MAGIC.length).toString('latin1') !== PDF_MAGIC) {
     return err(
       'invalid_file',

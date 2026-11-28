@@ -9,7 +9,11 @@ import { DocumentsService } from './documents.service.js';
   imports: [
     MulterModule.registerAsync({
       inject: [CONFIG],
-      useFactory: (config: AppConfig) => ({ limits: { fileSize: config.maxUploadBytes, files: 1 } }),
+      useFactory: (config: AppConfig) => ({
+        limits: { fileSize: config.maxUploadBytes, files: 1 },
+        // browsers send multipart filenames as UTF-8; busboy would decode them as latin1
+        defParamCharset: 'utf8',
+      }),
     }),
   ],
   controllers: [DocumentsController],

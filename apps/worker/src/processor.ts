@@ -1,4 +1,4 @@
-import { ERROR_MESSAGES } from '@lomi/core';
+import { ERROR_MESSAGES, PARSE_FAILED_MESSAGES } from '@lomi/core';
 import type { ErrorCode } from '@lomi/core';
 import type { PrismaClient } from '@lomi/db';
 import { safeParsePdf } from '@lomi/extraction';
@@ -198,7 +198,8 @@ export function createProcessor(deps: ProcessorDeps) {
       if (job.reason) return afterAbort(job, null);
       if (!parsed.ok || parsed.data.text.trim() === '') {
         const cause = new CodedError('parse_failed', parsed.ok ? 'the PDF has no text' : parsed.error.message);
-        return recordFailure(job, 'parse_failed', ERROR_MESSAGES.parse_failed, null, undefined, cause);
+        const message = PARSE_FAILED_MESSAGES[parsed.ok ? 'no_text' : parsed.error.kind];
+        return recordFailure(job, 'parse_failed', message, null, undefined, cause);
       }
       const stored = await writeParseResult(prisma, job.ref, parsed.data);
       if (!stored) return abandoned(job, 'parse write fenced out');
@@ -365,7 +366,10 @@ export function createProcessor(deps: ProcessorDeps) {
   ): Promise<Outcome> {
     const error = cause instanceof Error ? cause : cause === undefined ? undefined : new Error(String(cause));
     if (job.ref.attempt >= job.attemptLimit) {
-      const exhausted = `Extraction failed after ${job.ref.attempt} attempts. Last error (${code}): ${message}`;
+      // Only the last error's first sentence: its follow-up ("queued again automatically") is no longer true.
+      const firstSentence = /^.*?[.!?](?=\s|$)/s.exec(message.trim())?.[0] ?? message.trim();
+      const n = job.ref.attempt;
+      const exhausted = `Extraction failed after ${n} ${n === 1 ? 'attempt' : 'attempts'}. Last error (${code}): ${firstSentence} Use Retry to try again.`;
       return recordFailure(job, 'attempts_exhausted', exhausted, call, { code, message }, error);
     }
     if (shutdown) {

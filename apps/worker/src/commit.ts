@@ -172,10 +172,10 @@ async function commitInTransaction(tx: Prisma.TransactionClient, input: CommitIn
     }
 
     if (decision.kind === 'unchanged' && decision.copyReviewFromId) {
-      // Carry the baseline's latest review over as a new row pointing at the original.
+      // Carry the baseline's latest review over as a new row pointing at the original human review (never at an earlier copy).
       await tx.$executeRaw`
         INSERT INTO reviews (value_id, decision, corrected_value, note, carried_from_review_id)
-        SELECT ${newValueId}::uuid, decision, corrected_value, note, id
+        SELECT ${newValueId}::uuid, decision, corrected_value, note, COALESCE(carried_from_review_id, id)
         FROM reviews WHERE id = ${decision.copyReviewFromId}::uuid
       `;
       carriedOver++;

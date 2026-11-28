@@ -125,8 +125,7 @@ export function DocumentDetailPage() {
         <Alert variant="destructive" role="alert">
           <AlertTitle>Extraction failed</AlertTitle>
           <AlertDescription>
-            <p>{messageForCode(version.errorCode) ?? version.errorMessage ?? 'The extraction failed.'}</p>
-            {version.errorMessage ? <p>Server message: {version.errorMessage}</p> : null}
+            <p>{version.errorMessage ?? messageForCode(version.errorCode) ?? 'The extraction failed.'}</p>
             {version.errorCode ? <p>Code: {version.errorCode}</p> : null}
           </AlertDescription>
         </Alert>

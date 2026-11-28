@@ -30,11 +30,11 @@ export function DocumentsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead>Review</TableHead>
-                <TableHead>Warnings</TableHead>
+                <TableHead className="hidden sm:table-cell">Type</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Version</TableHead>
+                <TableHead className="hidden sm:table-cell">Review</TableHead>
+                <TableHead className="hidden sm:table-cell">Warnings</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -44,17 +44,34 @@ export function DocumentsPage() {
                     <Link to={`/documents/${d.id}`} className="font-medium underline">
                       {d.title}
                     </Link>
+                    <div className="mt-1 grid gap-1 text-sm sm:hidden">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={d.status} />
+                        <span>v{d.currentVersion}</span>
+                        <span className="text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.type]}</span>
+                      </div>
+                      {d.status === 'failed' && messageForCode(d.errorCode) ? (
+                        <p className="text-xs text-muted-foreground">{messageForCode(d.errorCode)}</p>
+                      ) : null}
+                      <p>{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</p>
+                      {d.hasWarnings ? (
+                        <span className="inline-flex items-center gap-1">
+                          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+                          <span>Has warnings</span>
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
-                  <TableCell>{DOCUMENT_TYPE_LABELS[d.type]}</TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">{DOCUMENT_TYPE_LABELS[d.type]}</TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <StatusBadge status={d.status} />
                     {d.status === 'failed' && messageForCode(d.errorCode) ? (
                       <p className="text-xs text-muted-foreground">{messageForCode(d.errorCode)}</p>
                     ) : null}
                   </TableCell>
-                  <TableCell>v{d.currentVersion}</TableCell>
-                  <TableCell>{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">v{d.currentVersion}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     {d.hasWarnings ? (
                       <span className="inline-flex items-center gap-1 text-sm" title="This document has parse warnings">
                         <TriangleAlertIcon className="size-4" aria-hidden="true" />
