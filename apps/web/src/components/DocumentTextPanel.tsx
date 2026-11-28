@@ -15,7 +15,6 @@ interface Props {
   start: number | null;
   end: number | null;
   version: number;
-  parser: string | null;
   /** Below lg: returns to the Values tab. */
   onBackToValues?: () => void;
 }
@@ -41,7 +40,7 @@ function ParsedText({ text, start, end }: { text: string; start: number | null; 
   );
 }
 
-export function DocumentTextPanel({ layout, text, start, end, version, parser, onBackToValues }: Props) {
+export function DocumentTextPanel({ layout, text, start, end, version, onBackToValues }: Props) {
   const body =
     text === null ? (
       <p className="p-4 text-sm text-muted-foreground">No parsed text for this version yet.</p>
@@ -58,12 +57,11 @@ export function DocumentTextPanel({ layout, text, start, end, version, parser, o
           </Button>
         </div>
       ) : null}
-      <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-2 border-b py-3">
-        <CardTitle className="text-base">Document</CardTitle>
-        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground tabular-nums">
+      <CardHeader className="flex shrink-0 flex-row items-center gap-2 border-b py-3">
+        <span className="rounded-sm border border-border px-1.5 font-mono text-xs text-muted-foreground tabular-nums">
           v{version}
-          {parser ? ` . ${parser}` : ''}
         </span>
+        <CardTitle className="text-base">Document</CardTitle>
       </CardHeader>
       {layout === 'panel' ? <ScrollArea className={cn('min-h-0 flex-1', SCROLL_CONTENT_FIX)}>{body}</ScrollArea> : body}
     </Card>

@@ -124,7 +124,6 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
       start={selection.selected?.evidenceStart ?? null}
       end={selection.selected?.evidenceEnd ?? null}
       version={version.version}
-      parser={version.parser}
       onBackToValues={isLg ? undefined : () => setTab('values')}
     />
   );
