@@ -9,7 +9,8 @@
     "lint": "oxlint -c ../.oxlintrc.json .",
     "test": "vitest run",
     "audit:fixtures": "tsx audit-fixtures.ts",
-    "make:adversarial": "tsx make-adversarial.ts"
+    "make:adversarial": "tsx make-adversarial.ts",
+    "live:run": "tsx --env-file=../.env run-live.ts"
   },
   "dependencies": {
     "@lomi/core": "workspace:*",

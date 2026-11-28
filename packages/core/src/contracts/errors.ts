@@ -23,6 +23,9 @@ export const ERROR_CODES = [
   'llm_invalid_output',
   'attempts_exhausted',
   'job_deadline_exceeded',
+  'lease_expired',
+  'worker_shutdown',
+  'route_not_found',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -51,4 +54,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   llm_invalid_output: 'The language model returned an answer that could not be used. Retry the extraction.',
   attempts_exhausted: 'Extraction failed after several attempts. Retry it later or upload the document again.',
   job_deadline_exceeded: 'Extraction took too long and was stopped. Retry the extraction.',
+  lease_expired: 'The worker processing this version stopped responding. It is queued again automatically.',
+  worker_shutdown: 'The worker was shut down while extracting this version. It is queued again automatically.',
+  route_not_found: 'This API route does not exist. Check the method and path.',
 };

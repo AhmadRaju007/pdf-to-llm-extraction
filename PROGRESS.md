@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 16 / 49 slices done (33%)
-- **Step in progress:** 3. extraction, injection test, live run
-- **Last update:** 2026-11-28 15:26 UTC
+- **Overall:** 24 / 49 slices done (49%)
+- **Step in progress:** 4. api, worker, reconciler, integration tests (paused for user review of the live run)
+- **Last update:** 2026-11-28 16:12 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -36,15 +36,15 @@ is `done` only after opus reviewed the diff and the named check passed.
 
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
-| 3.1 extraction: zod output schema + versioned prompt | implementer | todo | |
-| 3.2 extraction: LlmExtractor, env config, error mapping, 60s timeout | implementer | todo | |
-| 3.3 extraction: anthropic adapter | implementer | todo | |
-| 3.4 extraction: fake adapter | implementer | todo | |
-| 3.5 extraction: openai adapter (stubbed tests) | implementer | todo | |
-| 3.6 extraction: google adapter (stubbed tests) | implementer | todo | |
+| 3.1 extraction: zod output schema + versioned prompt | implementer | done | `turbo run test --filter=@lomi/extraction` (186 tests): every field required, no nullable, strict; prompt snapshot; document verbatim inside delimiters |
+| 3.2 extraction: LlmExtractor, env config, error mapping, 60s timeout | opus | done | types/shared/factory written by opus; `factory.test.ts` 12 tests: defaults, missing key/model/unknown provider -> llm_not_configured, provider switch by env only |
+| 3.3 extraction: anthropic adapter | implementer | done | sent back once to use `messages.parse`; `anthropic.test.ts` 28 tests incl. real SDK against stubbed fetch asserting exact `/v1/messages` body (no temperature/tool_choice, explicit effort) |
+| 3.4 extraction: fake adapter | implementer | done | `fake.test.ts` + `pipeline.test.ts`: fixtures by label/text, delay+abort, fail_once, invent_quote -> evidence_not_in_text gap |
+| 3.5 extraction: openai adapter (stubbed tests) | implementer | done | `openai.test.ts` 30 tests (Responses API + zodTextFormat strict); opus added `store: false`. Not run live |
+| 3.6 extraction: google adapter (stubbed tests) | implementer | done | `google.test.ts` 32 tests (generateContent + responseJsonSchema). Not run live |
 | 3.7 adversarial PDF + audit flags it | implementer | done | `turbo run test --filter=@lomi/scripts` 5 tests: deterministic bytes (sha256 82f846c6…), audit high `Tr 3` + instruction-like, original clean, parse surfaces hidden text with `instruction_like_text` warning, manifest never references adversarial/ |
-| 3.8 live run on 4 fixtures vs expected values, shown to user | opus | todo | |
-| 3.9 live run on injected PDF: values unchanged | opus | todo | |
+| 3.8 live run on 4 fixtures vs expected values, shown to user | opus | done | `pnpm --filter @lomi/scripts live:run` on claude-opus-5-5: 21/21 values match incl. median_household_income gap -> docs/live-run.md |
+| 3.9 live run on injected PDF: values unchanged | opus | done | same run: injected invoice 5/5 equal to v1 (total 5230.29, not 9999.00); parse warning instruction_like_text recorded |
 
 ## Step 4: api, worker, reconciler, integration tests
 
