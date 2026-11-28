@@ -1,0 +1,28 @@
+/* Console-only styles that Tailwind utilities cannot express: the activity cursor and the toast offset. */
+
+.console-cursor {
+  display: inline-block;
+  width: 0.5rem;
+  height: 1rem;
+  background: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .console-cursor {
+    animation: console-cursor-blink 1s steps(1, end) infinite;
+  }
+}
+
+@keyframes console-cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The bottom-right toasts sit above the 32 px status bar on desktop. */
+@media (min-width: 1024px) {
+  [data-sonner-toaster] {
+    --offset-bottom: 3rem !important;
+    --offset: 3rem !important;
+  }
+}

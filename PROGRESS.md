@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 99 / 112 slices done (88%)
-- **Step in progress:** UI 3 (three option artifacts)
-- **Last update:** 2026-11-28 19:30 UTC
+- **Overall:** 102 / 112 slices done (91%)
+- **Step in progress:** UI 3 done; waiting for the pick of option A, B or C
+- **Last update:** 2026-11-29 02:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -146,9 +146,9 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 2.1 tokens, fonts, theme structure, light / dark / system | implementer | done | `turbo run typecheck lint test build --filter=@lomi/web`: 74 tests (64 unchanged + `tokens.test.ts` every token in light and dark, WCAG AA per pair incl. every status pair, theme ids in sync with `index.html`; `ThemeProvider.test.tsx` 5; `ThemeMenu.test.tsx`); fonts self-hosted (26 woff2 in dist, no Google host); screenshots: dark applied by the app itself (`mode_forced` 0 of 16); values changed for contrast: input and ring 0.922 -> 0.6 (1.26:1 -> 3.95:1), muted text 0.556 -> 0.5 |
 | UI 2.2 status badge variants, components on tokens | implementer | done | 87 tests: `StatusBadge.test.tsx` 5 statuses + unknown, `ValueItem.test.tsx` variant per state and gap badge (pending assertion now `pending`, was `warning`: the variant was renamed), `no-raw-colours.test.ts` (hex, colour functions, palette and arbitrary colour or size classes; 4 stock shadcn allowlist entries with reasons); amber classes gone from `ui/badge.tsx`; values, amounts, dates and quotes in Geist Mono with tabular-nums; opus kept a previous-value gap heading out of mono |
 | UI 3.0 prototype harness (throwaway, `apps/web/prototypes`) | implementer | done | `build.sh baseline`: single-file `app.html` 1.6 MB (fonts as data URIs, nothing external) + outer page 29 KB; `check.py baseline`: 1280 and 400, light and dark, every scene, 0 console errors, no horizontal scroll at 400; mock API answers from the recorded fixtures and keeps review, retry and upload state in memory; prototypes typecheck |
-| UI 3.1 option A artifact | implementer | todo | |
-| UI 3.2 option B artifact | implementer | todo | |
-| UI 3.3 option C artifact | implementer | todo | |
+| UI 3.1 option A Workspace artifact | implementer | done | `check-tokens.mjs`: 71 tokens per mode, 39 text and 4 non-text pairs pass; `layout-check.py`: 108 pages (6 widths, light and dark, 9 scenes), 0 overflow, 0 targets under 44 px at 768 and below; `check.py` OK; chrome deepened by opus to oklch 0.25 with a brighter indigo pill (the agent had lightened the bar to 0.49); published https://claude.ai/artifact/TbhC158sa2yAhVe7YJmHxQ |
+| UI 3.2 option B Reading room artifact | implementer | done | `check-tokens.mjs`: 71 tokens, 50 pairs per mode pass; `layout-check.py`: 90 screenshots, 0 overflow, 0 overlapping notes, every note within 160 px of its quote at 1280 and 1440, 0 small targets; `check.py` OK; published https://claude.ai/artifact/4sY1JJ3mj4FGb4YwTmDhkB |
+| UI 3.3 option C Review console artifact | implementer | done | `check-tokens.mjs`: 51 text and 3 non-text pairs per mode pass; `layout-check.py`: 12 runs, 79 screenshots, 0 overflow, 0 small targets, keyboard flow at 1280 (j/k, a, c, Escape, ], ?) asserted; `check.py` OK; published https://claude.ai/artifact/NodConoR35th2zj3VT26bC |
 | UI 4.1 picked theme, layout and navigation | implementer | todo | |
 | UI 4.2 list page | implementer | todo | |
 | UI 4.3 detail page | implementer | todo | |

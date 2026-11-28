@@ -1,0 +1,156 @@
+/*
+ * Reading room theme (option B). Light, calm, cool paper; indigo is only an accent.
+ * Same format as src/themes/neutral.css: a light block and a dark block, both on <html>.
+ * Dark mode is "night reading": deep indigo-grey, never black.
+ */
+[data-theme="reading-room"] {
+  --background: oklch(0.985 0.004 270);
+  --foreground: oklch(0.25 0.02 270);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.25 0.02 270);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.25 0.02 270);
+  --primary: oklch(0.5 0.22 273);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.965 0.006 270);
+  --secondary-foreground: oklch(0.3 0.02 270);
+  --muted: oklch(0.965 0.006 270);
+  --muted-foreground: oklch(0.49 0.02 270);
+  --accent: oklch(0.96 0.02 275);
+  --accent-foreground: oklch(0.3 0.12 275);
+  --destructive: oklch(0.55 0.21 26);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.92 0.008 270);
+  --input: oklch(0.62 0.02 270);
+  --ring: oklch(0.5 0.22 273);
+  --chart-1: oklch(0.82 0.06 275);
+  --chart-2: oklch(0.7 0.12 275);
+  --chart-3: oklch(0.58 0.18 274);
+  --chart-4: oklch(0.5 0.22 273);
+  --chart-5: oklch(0.4 0.18 273);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.985 0.004 270);
+  --sidebar-foreground: oklch(0.25 0.02 270);
+  --sidebar-primary: oklch(0.5 0.22 273);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.96 0.02 275);
+  --sidebar-accent-foreground: oklch(0.3 0.12 275);
+  --sidebar-border: oklch(0.92 0.008 270);
+  --sidebar-ring: oklch(0.5 0.22 273);
+
+  --success: oklch(0.52 0.14 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.769 0.188 70);
+  --warning-foreground: oklch(0.2 0.03 70);
+  --info: oklch(0.546 0.2 255);
+  --info-foreground: oklch(1 0 0);
+  --highlight: oklch(0.91 0.05 276);
+  --highlight-foreground: oklch(0.24 0.08 276);
+
+  --status-queued: oklch(0.97 0.004 270);
+  --status-queued-foreground: oklch(0.38 0.02 270);
+  --status-queued-border: oklch(0.88 0.01 270);
+  --status-extracting: oklch(0.955 0.025 255);
+  --status-extracting-foreground: oklch(0.42 0.12 255);
+  --status-extracting-border: oklch(0.86 0.05 255);
+  --status-extracted: oklch(0.955 0.03 155);
+  --status-extracted-foreground: oklch(0.42 0.09 155);
+  --status-extracted-border: oklch(0.86 0.06 155);
+  --status-failed: oklch(0.955 0.025 25);
+  --status-failed-foreground: oklch(0.46 0.15 27);
+  --status-failed-border: oklch(0.87 0.06 25);
+  --status-superseded: oklch(0.945 0.004 270);
+  --status-superseded-foreground: oklch(0.46 0.01 270);
+  --status-superseded-border: oklch(0.87 0.006 270);
+  --status-pending: oklch(0.965 0.04 85);
+  --status-pending-foreground: oklch(0.42 0.08 70);
+  --status-pending-border: oklch(0.88 0.08 85);
+  --status-approved: oklch(0.955 0.03 158);
+  --status-approved-foreground: oklch(0.42 0.09 158);
+  --status-approved-border: oklch(0.86 0.06 158);
+  --status-corrected: oklch(0.955 0.03 280);
+  --status-corrected-foreground: oklch(0.42 0.13 280);
+  --status-corrected-border: oklch(0.86 0.06 280);
+  --status-carried-over: oklch(1 0 0);
+  --status-carried-over-foreground: oklch(0.38 0.02 270);
+  --status-carried-over-border: oklch(0.72 0.015 270);
+  --status-gap: oklch(0.955 0.03 45);
+  --status-gap-foreground: oklch(0.46 0.12 45);
+  --status-gap-border: oklch(0.87 0.07 45);
+}
+
+[data-theme="reading-room"].dark {
+  --background: oklch(0.2 0.03 272);
+  --foreground: oklch(0.93 0.012 272);
+  --card: oklch(0.235 0.035 272);
+  --card-foreground: oklch(0.93 0.012 272);
+  --popover: oklch(0.26 0.035 272);
+  --popover-foreground: oklch(0.93 0.012 272);
+  --primary: oklch(0.74 0.14 275);
+  --primary-foreground: oklch(0.2 0.04 272);
+  --secondary: oklch(0.28 0.035 272);
+  --secondary-foreground: oklch(0.93 0.012 272);
+  --muted: oklch(0.28 0.035 272);
+  --muted-foreground: oklch(0.73 0.025 272);
+  --accent: oklch(0.3 0.06 275);
+  --accent-foreground: oklch(0.93 0.012 272);
+  --destructive: oklch(0.7 0.17 24);
+  --destructive-foreground: oklch(0.2 0.03 24);
+  --border: oklch(0.32 0.03 272);
+  --input: oklch(0.55 0.04 272);
+  --ring: oklch(0.74 0.14 275);
+  --chart-1: oklch(0.82 0.06 275);
+  --chart-2: oklch(0.7 0.12 275);
+  --chart-3: oklch(0.58 0.16 274);
+  --chart-4: oklch(0.5 0.18 273);
+  --chart-5: oklch(0.4 0.14 273);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.2 0.03 272);
+  --sidebar-foreground: oklch(0.93 0.012 272);
+  --sidebar-primary: oklch(0.74 0.14 275);
+  --sidebar-primary-foreground: oklch(0.2 0.04 272);
+  --sidebar-accent: oklch(0.3 0.06 275);
+  --sidebar-accent-foreground: oklch(0.93 0.012 272);
+  --sidebar-border: oklch(0.32 0.03 272);
+  --sidebar-ring: oklch(0.74 0.14 275);
+
+  --success: oklch(0.7 0.15 155);
+  --success-foreground: oklch(0.18 0.03 155);
+  --warning: oklch(0.82 0.16 80);
+  --warning-foreground: oklch(0.2 0.03 70);
+  --info: oklch(0.72 0.14 255);
+  --info-foreground: oklch(0.18 0.03 255);
+  --highlight: oklch(0.4 0.1 276);
+  --highlight-foreground: oklch(0.97 0.01 276);
+
+  --status-queued: oklch(0.27 0.02 272);
+  --status-queued-foreground: oklch(0.84 0.015 272);
+  --status-queued-border: oklch(0.38 0.03 272);
+  --status-extracting: oklch(0.29 0.05 255);
+  --status-extracting-foreground: oklch(0.85 0.07 250);
+  --status-extracting-border: oklch(0.42 0.08 255);
+  --status-extracted: oklch(0.29 0.05 152);
+  --status-extracted-foreground: oklch(0.85 0.08 152);
+  --status-extracted-border: oklch(0.42 0.08 152);
+  --status-failed: oklch(0.29 0.055 25);
+  --status-failed-foreground: oklch(0.85 0.08 25);
+  --status-failed-border: oklch(0.45 0.1 25);
+  --status-superseded: oklch(0.24 0.02 272);
+  --status-superseded-foreground: oklch(0.75 0.02 272);
+  --status-superseded-border: oklch(0.34 0.025 272);
+  --status-pending: oklch(0.31 0.05 85);
+  --status-pending-foreground: oklch(0.88 0.09 85);
+  --status-pending-border: oklch(0.46 0.08 85);
+  --status-approved: oklch(0.29 0.05 156);
+  --status-approved-foreground: oklch(0.85 0.08 156);
+  --status-approved-border: oklch(0.42 0.08 156);
+  --status-corrected: oklch(0.3 0.06 280);
+  --status-corrected-foreground: oklch(0.86 0.07 280);
+  --status-corrected-border: oklch(0.44 0.1 280);
+  --status-carried-over: oklch(0.2 0.03 272);
+  --status-carried-over-foreground: oklch(0.84 0.015 272);
+  --status-carried-over-border: oklch(0.5 0.03 272);
+  --status-gap: oklch(0.31 0.055 45);
+  --status-gap-foreground: oklch(0.87 0.08 45);
+  --status-gap-border: oklch(0.46 0.1 45);
+}
