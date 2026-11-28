@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { DocumentDetail, ValueView } from '@lomi/core';
 import { useSearchParams } from 'react-router';
+import { BulkApproveDialog } from '@/components/BulkApproveDialog';
 import { DetailAlerts } from '@/components/DetailAlerts';
 import { DetailHeader } from '@/components/DetailHeader';
 import { DocumentTextPanel } from '@/components/DocumentTextPanel';
@@ -26,6 +27,10 @@ type DetailTab = 'values' | 'document';
 // Radix makes a tab panel focusable; the ui primitive hides its outline, so the ring is added here.
 const TAB_PANEL_FOCUS = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
+function bulkReturnFocusTarget(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-bulk-approve-trigger]');
+}
+
 function reviewModeFor(data: DocumentDetail): ReviewMode {
   if (!data.isCurrent) return 'hidden';
   return data.version.status === 'extracted' ? 'enabled' : 'disabled';
@@ -38,6 +43,7 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
   const [tab, setTab] = useState<DetailTab>('values');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [reviewValueId, setReviewValueId] = useState<string | null>(null);
   const reviewOpenerRef = useRef<HTMLElement | null>(null);
   const retry = useRetry(documentId);
@@ -49,6 +55,7 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
   const { version } = data;
   const reviewMode = reviewModeFor(data);
   const canReview = reviewMode === 'enabled';
+  const pendingValues = useMemo(() => values.filter((value) => value.state === 'pending'), [values]);
   const reviewValue = values.find((value) => value.id === reviewValueId) ?? null;
 
   function changeVersionParam(next: string | null) {
@@ -96,6 +103,17 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
     approve(selected, () => selection.selectNextPending(selected.id));
   }
 
+  function openBulkApprove() {
+    if (pendingValues.length > 0) setBulkOpen(true);
+  }
+
+  // The list is still the pre-approval one here, so values approved in the run are skipped by id.
+  function selectNextPendingAfterBulk(approved: readonly ValueView[]) {
+    const approvedIds = new Set(approved.map((value) => value.id));
+    const nextPending = pendingValues.find((value) => !approvedIds.has(value.id));
+    if (nextPending) selection.select(nextPending.id);
+  }
+
   function correctSelected() {
     if (selection.selected) openReview(selection.selected);
   }
@@ -106,6 +124,7 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
     onNext: selection.selectNext,
     onPrevious: selection.selectPrevious,
     onApprove: approveSelected,
+    onApproveAll: openBulkApprove,
     onCorrect: correctSelected,
     onShowShortcuts: () => setShortcutsDialogOpen(true),
   });
@@ -128,6 +147,7 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
       onSelect={selectValue}
       onApprove={approve}
       onCorrect={openReview}
+      onApproveAll={openBulkApprove}
     />
   );
   const documentPanel = (
@@ -187,6 +207,14 @@ export function DocumentWorkspace({ data }: { data: DocumentDetail }) {
           setUploadOpen(false);
           changeVersionParam(null);
         }}
+      />
+      <BulkApproveDialog
+        documentId={documentId}
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        values={pendingValues}
+        onApproved={selectNextPendingAfterBulk}
+        returnFocusTarget={bulkReturnFocusTarget}
       />
       {reviewValue ? <ReviewValueDialog documentId={documentId} open={reviewOpen} onOpenChange={setReviewOpen} value={reviewValue} returnFocusTarget={reviewReturnFocusTarget} /> : null}
     </>

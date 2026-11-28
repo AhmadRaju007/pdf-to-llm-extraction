@@ -59,15 +59,18 @@ export function useRetry(id: string) {
   });
 }
 
+export function requestReview(valueId: string, body: ReviewBody): Promise<ValueView> {
+  return apiFetch<ValueView>(`/values/${encodeURIComponent(valueId)}/review`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 export function useReview(documentId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ valueId, body }: { valueId: string; body: ReviewBody }) =>
-      apiFetch<ValueView>(`/values/${encodeURIComponent(valueId)}/review`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+    mutationFn: ({ valueId, body }: { valueId: string; body: ReviewBody }) => requestReview(valueId, body),
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: ['document', documentId] }),
       client.invalidateQueries({ queryKey: documentsKey }),

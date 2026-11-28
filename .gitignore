@@ -21,3 +21,5 @@ docs/screenshots
 .agents/
 docs/ui/
 
+
+__pycache__/

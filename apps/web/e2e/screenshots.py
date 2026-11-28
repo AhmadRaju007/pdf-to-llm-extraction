@@ -83,6 +83,11 @@ def open_review(page):
     expect(page.get_by_role("dialog")).to_be_visible(timeout=READY_TIMEOUT)
 
 
+def open_bulk_approve(page):
+    page.get_by_role("button", name="Approve all pending").click()
+    expect(page.get_by_role("dialog", name="Approve pending values")).to_be_visible(timeout=READY_TIMEOUT)
+
+
 def open_and_approve(page):
     open_review(page)
     page.get_by_role("dialog").get_by_role("button", name="Approve").click()
@@ -127,6 +132,8 @@ VIEWS: list[dict] = [
     dict(name="detail-not-found", path="/documents/does-not-exist", api={"detail": "document_not_found"}, ready=role("alert")),
     detail_view("review-dialog", INVOICE, "detail-invoice-v2.json", ready=invoice_values,
                 actions=[open_review], ready_after=role("dialog"), viewport_only=True),
+    detail_view("bulk-approve-dialog", INVOICE, "detail-invoice-v2.json", ready=invoice_values,
+                actions=[open_bulk_approve], ready_after=role("dialog"), viewport_only=True),
     detail_view("review-dialog-gap", DOC["rejected-quote"], "detail-rejected-quote.json", ready=text("Rejected quote"),
                 actions=[open_review], ready_after=role("dialog"), viewport_only=True),
     detail_view("review-dialog-error", INVOICE, "detail-invoice-v2.json", ready=invoice_values,
@@ -177,7 +184,8 @@ TARGETS_JS = """() => {
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-    const r = el.getBoundingClientRect();
+    const tapTarget = el.tagName === 'INPUT' ? (el.closest('label') || el) : el;
+    const r = tapTarget.getBoundingClientRect();
     if (r.width <= 1 && r.height <= 1) continue;  // sr-only
     if (r.width >= 44 && r.height >= 44) continue;
     const name = (el.getAttribute('aria-label') || el.innerText || el.value || el.getAttribute('placeholder') || el.title || '')

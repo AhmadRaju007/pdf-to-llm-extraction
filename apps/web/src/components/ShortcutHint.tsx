@@ -14,6 +14,10 @@ export function ShortcutHint() {
         <Kbd>a</Kbd> approve
       </span>
       <span className="inline-flex items-center gap-1">
+        <Kbd>Shift</Kbd>
+        <Kbd>A</Kbd> approve all
+      </span>
+      <span className="inline-flex items-center gap-1">
         <Kbd>c</Kbd> correct
       </span>
       <span className="inline-flex items-center gap-1">

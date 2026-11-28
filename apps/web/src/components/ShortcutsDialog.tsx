@@ -11,6 +11,7 @@ const SHORTCUTS: readonly { keys: readonly string[]; description: string }[] = [
   { keys: ['j'], description: 'Select the next value' },
   { keys: ['k'], description: 'Select the previous value' },
   { keys: ['a'], description: 'Approve the selected value, then select the next one that needs review' },
+  { keys: ['Shift', 'A'], description: 'Approve all pending values' },
   { keys: ['c'], description: 'Correct the selected value' },
   { keys: ['?'], description: 'Show this list' },
 ];
@@ -18,7 +19,7 @@ const SHORTCUTS: readonly { keys: readonly string[]; description: string }[] = [
 function ShortcutRow({ keys, children }: { keys: readonly string[]; children: ReactNode }) {
   return (
     <li className="flex items-start gap-3 py-2">
-      <span className="flex w-10 shrink-0 gap-1">
+      <span className="flex w-20 shrink-0 gap-1">
         {keys.map((key) => (
           <Kbd key={key}>{key}</Kbd>
         ))}
