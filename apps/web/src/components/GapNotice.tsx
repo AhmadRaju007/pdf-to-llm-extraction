@@ -7,14 +7,14 @@ type Gap = NonNullable<ValueView['gap']>;
 export function GapNotice({ gap, prefix }: { gap: Gap; prefix?: string }) {
   return (
     <div className="text-sm">
-      <p className="font-medium">
+      <p className="font-medium text-status-gap-foreground">
         {prefix}
         {GAP_CODE_HEADING[gap.code]}
       </p>
       <p className="text-muted-foreground">{gap.reason || GAP_CODE_TEXT[gap.code]}</p>
       {gap.rejectedEvidence ? (
         <p className="text-muted-foreground">
-          Rejected quote: <q>{gap.rejectedEvidence}</q>
+          Rejected quote: <q className="font-mono">{gap.rejectedEvidence}</q>
         </p>
       ) : null}
     </div>

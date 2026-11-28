@@ -117,7 +117,8 @@ describe('ValueItem state pills', () => {
       variant('carried', 'Carried over'),
     ];
     expect(new Set(variants).size).toBe(4);
-    expect(variants[0]).toBe('warning');
+    // The variant was renamed from 'warning' to the status variant 'pending'.
+    expect(variants[0]).toBe('pending');
   });
 });
 
@@ -161,5 +162,32 @@ describe('ValueItem review line', () => {
       }),
     );
     expect(within(li).getByText('Review: Approved. Note: checked')).toBeInTheDocument();
+  });
+});
+
+describe('ValueItem badge variants', () => {
+  const cases: Array<[ValueView['state'], string, string]> = [
+    ['pending', 'Needs review', 'pending'],
+    ['approved', 'Approved', 'approved'],
+    ['corrected', 'Corrected', 'corrected'],
+    ['carried_over', 'Carried over', 'carried-over'],
+  ];
+  it.each(cases)('shows the %s state badge with variant %s', async (state, text, expected) => {
+    mockApi(() => ok(makeDetail({ values: [mk('item', state)] })));
+    renderAt('/documents/doc-1');
+    await screen.findByRole('listitem', { name: 'item' });
+    expect(variant('item', text)).toBe(expected);
+  });
+
+  it('shows a gap badge with variant gap next to the state badge', async () => {
+    const li = await renderValue(
+      makeValue({ id: 'g', field: 'f', label: 'Field', value: null, evidence: null, gap: gap('not_found') }),
+    );
+    expect(within(li).getByText('Gap').closest('[data-slot="badge"]')).toHaveAttribute('data-variant', 'gap');
+  });
+
+  it('shows no gap badge for a value with a result', async () => {
+    const li = await renderValue(makeValue({ id: 'v', field: 'f', label: 'Field', value: '42', evidence: 'total 42' }));
+    expect(within(li).queryByText('Gap')).not.toBeInTheDocument();
   });
 });

@@ -88,7 +88,7 @@ export function DocumentDetailPage() {
           <span>{DOCUMENT_TYPE_LABELS[data.type]}</span>
           <StatusBadge status={version.status} />
           <span>
-            Version {version.version}
+            Version <span className="font-mono tabular-nums">{version.version}</span>
             {data.isCurrent ? ' (current)' : ''}
           </span>
           <div className="flex items-center gap-2">
@@ -145,7 +145,7 @@ export function DocumentDetailPage() {
       ) : null}
 
       {version.warnings.length > 0 ? (
-        <Alert role="alert">
+        <Alert role="alert" className="border-status-pending-border bg-status-pending text-status-pending-foreground">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>Parse warnings. Review the values below carefully.</AlertTitle>
           <AlertDescription>

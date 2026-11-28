@@ -51,16 +51,16 @@ export function DocumentsPage() {
                     <div className="mt-1 grid gap-1 text-sm whitespace-normal sm:hidden">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={d.status} />
-                        <span>v{d.currentVersion}</span>
+                        <span className="font-mono tabular-nums">v{d.currentVersion}</span>
                         <span className="text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.type]}</span>
                       </div>
                       {d.status === 'failed' && failureText(d) ? (
                         <p className="text-xs whitespace-normal text-muted-foreground">{failureText(d)}</p>
                       ) : null}
-                      <p>{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</p>
+                      <p className="tabular-nums">{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</p>
                       {d.hasWarnings ? (
                         <span className="inline-flex items-center gap-1">
-                          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+                          <TriangleAlertIcon className="size-4 text-status-pending-foreground" aria-hidden="true" />
                           <span>Has warnings</span>
                         </span>
                       ) : null}
@@ -73,12 +73,12 @@ export function DocumentsPage() {
                       <p className="text-xs whitespace-normal text-muted-foreground">{failureText(d)}</p>
                     ) : null}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">v{d.currentVersion}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</TableCell>
+                  <TableCell className="hidden font-mono tabular-nums sm:table-cell">v{d.currentVersion}</TableCell>
+                  <TableCell className="hidden tabular-nums sm:table-cell">{d.status === 'extracted' ? `${d.needsReview} need review` : '-'}</TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {d.hasWarnings ? (
                       <span className="inline-flex items-center gap-1 text-sm" title="This document has parse warnings">
-                        <TriangleAlertIcon className="size-4" aria-hidden="true" />
+                        <TriangleAlertIcon className="size-4 text-status-pending-foreground" aria-hidden="true" />
                         <span>Has warnings</span>
                       </span>
                     ) : null}

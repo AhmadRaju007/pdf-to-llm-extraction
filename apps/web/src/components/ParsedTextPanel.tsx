@@ -30,7 +30,7 @@ export function ParsedTextPanel({ text, start, end }: Props) {
             className="max-h-[70vh] overflow-auto text-sm whitespace-pre-wrap break-words"
           >
             {before}
-            {mark ? <mark ref={markRef}>{mark}</mark> : null}
+            {mark ? <mark ref={markRef} className="rounded-sm bg-highlight px-0.5 text-highlight-foreground">{mark}</mark> : null}
             {after}
           </pre>
         )}

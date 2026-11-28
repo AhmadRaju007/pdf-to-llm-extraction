@@ -1,14 +1,19 @@
-import { Badge } from '@/components/ui/badge';
+import { Badge, type StatusVariant } from '@/components/ui/badge';
 import { statusLabel } from '@/lib/labels';
 
-const VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-  extracted: 'default',
-  failed: 'destructive',
-  queued: 'secondary',
-  extracting: 'secondary',
-  superseded: 'outline',
+const STATUS_VARIANT: Record<string, StatusVariant> = {
+  queued: 'queued',
+  extracting: 'extracting',
+  extracted: 'extracted',
+  failed: 'failed',
+  superseded: 'superseded',
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  return <Badge variant={VARIANT[status] ?? 'outline'}>{statusLabel(status)}</Badge>;
+export function StatusBadge({ status, className }: { status: string; className?: string }) {
+  const variant = STATUS_VARIANT[status] ?? 'outline';
+  return (
+    <Badge variant={variant} className={className}>
+      {statusLabel(status)}
+    </Badge>
+  );
 }

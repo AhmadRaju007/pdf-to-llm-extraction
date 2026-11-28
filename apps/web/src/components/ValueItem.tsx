@@ -1,16 +1,9 @@
 import type { ValueView } from '@lomi/core';
-import { Badge } from '@/components/ui/badge';
 import { GapNotice } from '@/components/GapNotice';
 import { ReviewDialog } from '@/components/ReviewDialog';
-import { CHANGE_REASON_TEXT, describeReview, GAP_CODE_HEADING, STATE_TEXT } from '@/lib/labels';
+import { GapBadge, ValueStateBadge } from '@/components/ValueStateBadge';
+import { CHANGE_REASON_TEXT, describeReview, GAP_CODE_HEADING } from '@/lib/labels';
 import { cn } from '@/lib/utils';
-
-const STATE_VARIANT: Record<ValueView['state'], 'warning' | 'default' | 'secondary' | 'outline'> = {
-  pending: 'warning',
-  approved: 'default',
-  corrected: 'secondary',
-  carried_over: 'outline',
-};
 
 interface Props {
   documentId: string;
@@ -39,13 +32,19 @@ export function ValueItem({ documentId, value, selected, onSelect, reviewMode }:
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{value.label}</span>
-            <Badge variant={STATE_VARIANT[value.state]}>{STATE_TEXT[value.state]}</Badge>
+            <ValueStateBadge state={value.state} />
+            {gap ? (
+              // The heading is already in the notice below, so the badge says "Gap" and stays out of the reading order.
+              <span aria-hidden="true">
+                <GapBadge code={gap.code} label="Gap" />
+              </span>
+            ) : null}
           </div>
           {isCorrection ? (
             <div className="mt-1 grid gap-1 text-sm">
               <p>
                 <span className="text-muted-foreground">Value: </span>
-                <span className="font-semibold">{review.correctedValue ?? '(empty)'}</span>{' '}
+                <span className="font-mono font-semibold tabular-nums">{review.correctedValue ?? '(empty)'}</span>{' '}
                 <span className="text-xs font-medium text-muted-foreground">Corrected</span>
               </p>
               {gap ? (
@@ -53,7 +52,7 @@ export function ValueItem({ documentId, value, selected, onSelect, reviewMode }:
                   <GapNotice gap={gap} prefix="Extracted: " />
                 </div>
               ) : (
-                <p className="text-muted-foreground">Extracted: {value.value}</p>
+                <p className="text-muted-foreground tabular-nums">Extracted: {value.value}</p>
               )}
             </div>
           ) : gap ? (
@@ -64,11 +63,11 @@ export function ValueItem({ documentId, value, selected, onSelect, reviewMode }:
             <div className="mt-1 grid gap-1 text-sm sm:grid-cols-2">
               <p>
                 <span className="text-muted-foreground">Value: </span>
-                <span className="font-medium">{value.value}</span>
+                <span className="font-mono font-medium tabular-nums">{value.value}</span>
               </p>
               <p>
                 <span className="text-muted-foreground">Evidence: </span>
-                {value.evidence ? <q>{value.evidence}</q> : 'None'}
+                {value.evidence ? <q className="font-mono">{value.evidence}</q> : 'None'}
               </p>
             </div>
           )}
@@ -83,7 +82,7 @@ export function ValueItem({ documentId, value, selected, onSelect, reviewMode }:
         <p className="mt-1 text-sm text-muted-foreground">Note: {review.note}</p>
       ) : null}
       {changeReason ? (
-        <div className="mt-2 rounded-md bg-muted p-2 text-sm" data-testid={`changed-${value.field}`}>
+        <div className="mt-2 rounded-md border border-border bg-muted p-2 text-sm" data-testid={`changed-${value.field}`}>
           <p className="font-medium">
             Changed{previous ? ` since v${previous.version}` : ''}: {CHANGE_REASON_TEXT[changeReason]}
           </p>
@@ -91,7 +90,11 @@ export function ValueItem({ documentId, value, selected, onSelect, reviewMode }:
             <>
               <p>
                 Previous value:{' '}
-                <span className="font-medium">{previous.gap ? GAP_CODE_HEADING[previous.gap.code] : (previous.value ?? 'Not found')}</span>
+                {previous.gap ? (
+                  <span className="font-medium">{GAP_CODE_HEADING[previous.gap.code]}</span>
+                ) : (
+                  <span className="font-mono font-medium tabular-nums">{previous.value ?? 'Not found'}</span>
+                )}
               </p>
               <p>Previous review: {describeReview(previous.review)}</p>
             </>

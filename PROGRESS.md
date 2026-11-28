@@ -1,7 +1,7 @@
 # Progress
 
-- **Overall:** 83 / 97 slices done (86%)
-- **Step in progress:** UI 2 (design system ground work)
+- **Overall:** 84 / 97 slices done (87%)
+- **Step in progress:** UI 3 (three option artifacts)
 - **Last update:** 2026-11-28 19:30 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
@@ -143,8 +143,8 @@ from a separate compose project (`lomiui`, `LLM_PROVIDER=fake`). Screenshots are
 | UI 1.1 recorded API responses for every state the UI shows | opus | done | `lomiui` (fake provider, API on 3021): 22 files: list with queued / extracting / extracted / failed / warnings rows; invoice v1 pending and approved, v2 queued, extracting and extracted (`2 changed`, `3 carried over`), v1 read-only; lease with a correction and note; market report gap; rejected-quote gap (`LLM_FAKE_MODE=invent_quote`); parse warning (injected PDF); failed (password PDF); superseded; 170 character title; 8 error envelopes with their HTTP status |
 | UI 1.2 screenshot and layout-check script (6 widths, light and dark) | implementer | done | `bash apps/web/e2e/run.sh --out docs/ui/before`: 24 views x 6 widths x 2 modes = 288 shots, exit 0, 0 views failed their ready check, 0 API requests outside the fixtures; every request answered from `e2e/fixtures` through `page.route`, no backend. opus read the script and 6 of the PNGs |
 | UI 1.3 audit of the current UI, before screenshots | opus | done | `docs/ui/before/report.json`: no page-level horizontal scroll at any width, but at 768 and up one long title (`whitespace-nowrap`) pushes Type, Status, Version, Review and Warnings off the right edge of the table; 660 tap targets under 44 px at 768 and below (Review buttons 28 px, inputs and selects 32 px, dialog close 28 px); dark mode unreachable (no provider); on phone the document text sits under all values, so selecting a value highlights a quote off screen; input borders about 1.3:1 against the page |
-| UI 2.1 tokens, fonts, theme structure, light / dark / system | implementer | done | `turbo run typecheck lint test build --filter=@lomi/web`: 74 tests (64 unchanged + `tokens.test.ts` every token in light and dark, WCAG AA per pair incl. every status pair, theme ids in sync with `index.html`; `ThemeProvider.test.tsx` 5; `ThemeMenu.test.tsx`); fonts self-hosted (26 woff2 in dist, no Google host); screenshots: dark applied by the app itself (`mode_forced` 0 of 16); opus raised nothing: input and ring 0.922 -> 0.6 (1.26:1 -> 3.95:1), muted text 0.556 -> 0.5 |
-| UI 2.2 status badge variants, components on tokens, missing shadcn components | implementer | todo | |
+| UI 2.1 tokens, fonts, theme structure, light / dark / system | implementer | done | `turbo run typecheck lint test build --filter=@lomi/web`: 74 tests (64 unchanged + `tokens.test.ts` every token in light and dark, WCAG AA per pair incl. every status pair, theme ids in sync with `index.html`; `ThemeProvider.test.tsx` 5; `ThemeMenu.test.tsx`); fonts self-hosted (26 woff2 in dist, no Google host); screenshots: dark applied by the app itself (`mode_forced` 0 of 16); values changed for contrast: input and ring 0.922 -> 0.6 (1.26:1 -> 3.95:1), muted text 0.556 -> 0.5 |
+| UI 2.2 status badge variants, components on tokens | implementer | done | 87 tests: `StatusBadge.test.tsx` 5 statuses + unknown, `ValueItem.test.tsx` variant per state and gap badge (pending assertion now `pending`, was `warning`: the variant was renamed), `no-raw-colours.test.ts` (hex, colour functions, palette and arbitrary colour or size classes; 4 stock shadcn allowlist entries with reasons); amber classes gone from `ui/badge.tsx`; values, amounts, dates and quotes in Geist Mono with tabular-nums; opus kept a previous-value gap heading out of mono |
 | UI 3.1 prototype harness and option A artifact | implementer | todo | |
 | UI 3.2 option B artifact | implementer | todo | |
 | UI 3.3 option C artifact | implementer | todo | |
