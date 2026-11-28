@@ -1,0 +1,93 @@
+# Progress
+
+- **Overall:** 1 / 49 slices done (2%)
+- **Step in progress:** 1. Scaffold, compose, schema, migration, seed, fixture audit
+- **Last update:** 2026-11-28 14:24 UTC
+- **Cut or blocked:** nothing yet
+
+Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
+is `done` only after opus reviewed the diff and the named check passed.
+
+## Step 1: scaffold, compose, schema, migration, seed, fixture audit
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 1.1 root: workspace, turbo.json, tsconfig, oxlint, .env.example, fixtures copied | opus | done | `git hash-object` of all 6 fixture files equals the upstream blob sha; `pnpm install` ok; turbo 2.11.13 and oxlint 1.95.0 resolve. Real turbo task runs are checked with the first packages in 1.3/1.5 |
+| 1.2 compose: postgres 17 + redis (noeviction, no volume) with healthchecks | implementer | in progress | |
+| 1.3 db: prisma schema + migration with CHECKs and uniques | implementer | in progress | |
+| 1.4 db: insert-only seed of v1 per manifest doc | implementer | in progress | |
+| 1.5 core: text normalisation, invisible chars, instruction-like patterns | implementer | in progress | |
+| 1.6 extraction: unpdf parse + text snapshots | implementer | in progress | |
+| 1.7 extraction: fixture audit library + scripts/audit-fixtures.ts | implementer | in progress | |
+| 1.8 run audit -> docs/fixture-audit.md, shown to user | opus | todo | |
+
+## Step 2: core with unit tests
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 2.1 core: field registry from expected-fields.json + descriptions | implementer | todo | |
+| 2.2 core: evidence matcher + tests | implementer | todo | |
+| 2.3 core: value canonicalisers + number-in-evidence rule | implementer | todo | |
+| 2.4 core: LLM output -> values and gaps | implementer | todo | |
+| 2.5 core: carry-over decision on real fixture text | implementer | todo | |
+| 2.6 core: error codes, Result, zod contracts, queue constants | implementer | todo | |
+
+## Step 3: extraction, injection test, live run
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 3.1 extraction: zod output schema + versioned prompt | implementer | todo | |
+| 3.2 extraction: LlmExtractor, env config, error mapping, 60s timeout | implementer | todo | |
+| 3.3 extraction: anthropic adapter | implementer | todo | |
+| 3.4 extraction: fake adapter | implementer | todo | |
+| 3.5 extraction: openai adapter (stubbed tests) | implementer | todo | |
+| 3.6 extraction: google adapter (stubbed tests) | implementer | todo | |
+| 3.7 adversarial PDF + audit flags it | implementer | todo | |
+| 3.8 live run on 4 fixtures vs expected values, shown to user | opus | todo | |
+| 3.9 live run on injected PDF: values unchanged | opus | todo | |
+
+## Step 4: api, worker, reconciler, integration tests
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 4.1 db: lease sweep SQL | opus | todo | |
+| 4.2 api: bootstrap, exhaustive code->status map, global filter | implementer | todo | |
+| 4.3 api: upload + new version tx, supersede, 202, offline-safe enqueue | implementer | todo | |
+| 4.4 api: list, detail (?version=N), progress | implementer | todo | |
+| 4.5 api: review endpoint, 409/422 | implementer | todo | |
+| 4.6 api: retry + API-side sweep | implementer | todo | |
+| 4.7 api: integration test per error code + 503 + filter unreachable | implementer | todo | |
+| 4.8 worker: claim, heartbeat, fenced writes, commit tx | implementer | todo | |
+| 4.9 worker: error classes, attempt cap, timeouts, llm_not_configured | implementer | todo | |
+| 4.10 worker: reconciler + lease sweep + SIGTERM release | implementer | todo | |
+| 4.11 e2e on fake: approve v1, upload v2 -> 2 pending, 3 carried | opus | todo | |
+
+## Step 5: web
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 5.1 web: scaffold, Tailwind, shadcn/ui, typed client | implementer | todo | |
+| 5.2 web: list page with conditional polling | implementer | todo | |
+| 5.3 web: detail page, value beside highlighted quote | implementer | todo | |
+| 5.4 web: approve / correct dialog + toasts | implementer | todo | |
+| 5.5 web: changed values, gaps, parse warnings | implementer | todo | |
+| 5.6 web: upload version, retry, read-only older versions | implementer | todo | |
+| 5.7 browser click-through on running stack | opus | todo | |
+
+## Step 6: Dockerfile, compose, chaos, load
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 6.1 Dockerfile with turbo prune on node:24-slim | opus | todo | |
+| 6.2 full compose: migrate+seed, api, worker, web, healthchecks | opus | todo | |
+| 6.3 scripts/chaos.sh | implementer | todo | |
+| 6.4 scripts/load.ts | implementer | todo | |
+| 6.5 fixes from chaos and load | opus | todo | |
+
+## Step 7: README, CI, push
+
+| Slice | Owner | Status | Verified by |
+|---|---|---|---|
+| 7.1 README | opus | todo | |
+| 7.2 GitHub Actions CI | implementer | todo | |
+| 7.3 final push + CI green | opus | todo | |
