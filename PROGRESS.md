@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 78 / 79 slices done (99%)
-- **Step in progress:** 9, fixes from the final review
-- **Last update:** 2026-11-28 17:24 UTC
+- **Overall:** 79 / 79 slices done (100%)
+- **Step in progress:** none, Step 9 done
+- **Last update:** 2026-11-28 17:39 UTC
 - **Cut or blocked:** nothing blocked; what was cut is in the README section "What was cut"
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -130,4 +130,4 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 9.21 lomiv: three worker restarts, stuck row heals and retries, chaos.sh and load pass | opus | done | doc-7e2099c8: 3x `docker restart lomiv-worker-1` -> failed attempts_exhausted (last error worker_shutdown) with Retry -> extracted on attempt 4. doc-5891e39e (queued 3/3) -> failed by itself (sweep backstop) -> POST /retry -> extracted, attempt 4. chaos.sh and load run as printed in README: 5/5 and 5/5 PASS, every invariant 0 (docs/chaos-results.md, docs/load-results.md, docs/load-run.log) |
 | 9.22 uncached turbo lint typecheck test build; /code-review; /security-review of the prompt change | opus | done | `pnpm turbo run lint typecheck test build --force`: 32/32 tasks, 0 cached, 594 tests, 0 lint errors. /code-review on 3a16ea5 and on 3a16ea5..HEAD; fixed test-first: 404 and bad-JSON log lines no longer carry the URL query or body (`api/test/logging.test.ts`), coded error logged only after the fenced write, not_found not logged as rejected evidence, sanitised Prisma stack keeps its frames, retry logs the stored attempt_limit, more date forms read (`core/test/values.test.ts`), blank error message falls back, period before "Use Retry", "1 gap". Not changed: punctuation-only string mismatches (loosening; README 11a), shutdown on the last attempt (Issue 1 as specified), per-request system prompt. /security-review: no findings |
 | 9.23 real provider, fresh stack: 16 values match; lomiv reset | opus | done | `docker compose down -v` + `up -d --build --wait` on lomi (anthropic, `claude-opus-5-5`, `extract-v2`): 3 seeded versions extracted on attempt 1, 16/16 values equal EXPECTED VALUES (median_household_income a `not_found` gap). `docker compose -p lomiv down -v` |
-| 9.24 pushed, CI green on the final commit | opus | todo |  |
+| 9.24 pushed, CI green on the final commit | opus | done | run 46171149210 on 141fd8e failed at Typecheck (TS2742, inferred pino type in `apps/worker/test/helpers.ts`; not reproducible on macOS); types named in 286ec13, run 46171381089 green (lint, typecheck, test, build). The commit after it only touches PROGRESS.md; its run is cited in the hand-off |
