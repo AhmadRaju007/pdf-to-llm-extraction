@@ -7,12 +7,14 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../.oxlintrc.json .",
-    "test": "vitest run --passWithNoTests",
-    "audit:fixtures": "tsx audit-fixtures.ts"
+    "test": "vitest run",
+    "audit:fixtures": "tsx audit-fixtures.ts",
+    "make:adversarial": "tsx make-adversarial.ts"
   },
   "dependencies": {
     "@lomi/core": "workspace:*",
-    "@lomi/extraction": "workspace:*"
+    "@lomi/extraction": "workspace:*",
+    "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

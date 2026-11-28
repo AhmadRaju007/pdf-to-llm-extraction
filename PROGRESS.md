@@ -1,8 +1,8 @@
 # Progress
 
-- **Overall:** 8 / 49 slices done (16%)
+- **Overall:** 10 / 49 slices done (20%)
 - **Step in progress:** 2. core with unit tests
-- **Last update:** 2026-11-28 14:55 UTC
+- **Last update:** 2026-11-28 15:08 UTC
 - **Cut or blocked:** nothing yet
 
 Owner is `opus` (orchestrator, reviews everything) or `implementer` (Sonnet subagent). A slice
@@ -42,7 +42,7 @@ is `done` only after opus reviewed the diff and the named check passed.
 | 3.4 extraction: fake adapter | implementer | todo | |
 | 3.5 extraction: openai adapter (stubbed tests) | implementer | todo | |
 | 3.6 extraction: google adapter (stubbed tests) | implementer | todo | |
-| 3.7 adversarial PDF + audit flags it | implementer | todo | |
+| 3.7 adversarial PDF + audit flags it | implementer | done | `turbo run test --filter=@lomi/scripts` 5 tests: deterministic bytes (sha256 82f846c6…), audit high `Tr 3` + instruction-like, original clean, parse surfaces hidden text with `instruction_like_text` warning, manifest never references adversarial/ |
 | 3.8 live run on 4 fixtures vs expected values, shown to user | opus | todo | |
 | 3.9 live run on injected PDF: values unchanged | opus | todo | |
 
@@ -89,5 +89,5 @@ is `done` only after opus reviewed the diff and the named check passed.
 | Slice | Owner | Status | Verified by |
 |---|---|---|---|
 | 7.1 README | opus | todo | |
-| 7.2 GitHub Actions CI | implementer | in progress | workflow written; `actionlint` (docker rhysd/actionlint) exit 0; not done until a run on GitHub is green |
+| 7.2 GitHub Actions CI | implementer | done | actionlint exit 0; GitHub run 46154676361 on commit 340c843 green (lint, typecheck, test, build) |
 | 7.3 final push + CI green | opus | todo | |
